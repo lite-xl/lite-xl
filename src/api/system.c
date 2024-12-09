@@ -29,6 +29,11 @@
 #ifdef __linux__
   #include <sys/vfs.h>
 #endif
+
+#ifdef __APPLE__
+#include <objc/runtime.h>
+#include <objc/message.h>
+#endif
 #endif
 
 #define dialogfinished_event_name "dialogfinished"
@@ -475,6 +480,38 @@ static int f_set_window_title(lua_State *L) {
   const char *title = luaL_checkstring(L, 2);
   SDL_SetWindowTitle(window_renderer->window, title);
   return 0;
+}
+
+
+static int f_set_window_represented_filename(lua_State *L) {
+#ifdef __APPLE__
+  RenWindow *window_renderer = *(RenWindow**)luaL_checkudata(L, 1, API_TYPE_RENWINDOW);
+  const char *filename = luaL_checkstring(L, 2);
+
+  SDL_PropertiesID window_props = SDL_GetWindowProperties(window_renderer->window);
+  if (!window_props)
+    goto error;
+  void *nswin = SDL_GetPointerProperty(window_props, SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, NULL);
+  if (!nswin)
+    goto error;
+
+  id filename_str = ((id(*)(id, SEL, const char *))objc_msgSend)((id)objc_getClass("NSString"), sel_registerName("stringWithUTF8String:"), filename);
+  if (!filename_str)
+    goto error;
+  ((void(*)(id, SEL, id))objc_msgSend)(nswin, sel_registerName("setRepresentedFilename:"), filename_str);
+
+  lua_pushboolean(L, 1);
+  return 1;
+
+error:
+  lua_pushboolean(L, 0);
+  lua_pushstring(L, SDL_GetError());
+  return 2;
+
+#else
+  lua_pushboolean(L, 1);
+  return 1;
+#endif
 }
 
 
@@ -1472,46 +1509,47 @@ static int f_get_sandbox(lua_State* L) {
 }
 
 static const luaL_Reg lib[] = {
-  { "poll_event",            f_poll_event            },
-  { "wait_event",            f_wait_event            },
-  { "set_cursor",            f_set_cursor            },
-  { "set_window_title",      f_set_window_title      },
-  { "set_window_mode",       f_set_window_mode       },
-  { "get_window_mode",       f_get_window_mode       },
-  { "set_window_bordered",   f_set_window_bordered   },
-  { "set_window_hit_test",   f_set_window_hit_test   },
-  { "get_window_size",       f_get_window_size       },
-  { "set_window_size",       f_set_window_size       },
-  { "set_text_input_rect",   f_set_text_input_rect   },
-  { "clear_ime",             f_clear_ime             },
-  { "window_has_focus",      f_window_has_focus      },
-  { "raise_window",          f_raise_window          },
-  { "show_fatal_error",      f_show_fatal_error      },
-  { "rmdir",                 f_rmdir                 },
-  { "chdir",                 f_chdir                 },
-  { "mkdir",                 f_mkdir                 },
-  { "list_dir",              f_list_dir              },
-  { "absolute_path",         f_absolute_path         },
-  { "get_file_info",         f_get_file_info         },
-  { "get_clipboard",         f_get_clipboard         },
-  { "set_clipboard",         f_set_clipboard         },
-  { "get_primary_selection", f_get_primary_selection },
-  { "set_primary_selection", f_set_primary_selection },
-  { "get_process_id",        f_get_process_id        },
-  { "get_time",              f_get_time              },
-  { "sleep",                 f_sleep                 },
-  { "fuzzy_match",           f_fuzzy_match           },
-  { "set_window_opacity",    f_set_window_opacity    },
-  { "load_native_plugin",    f_load_native_plugin    },
-  { "path_compare",          f_path_compare          },
-  { "get_fs_type",           f_get_fs_type           },
-  { "text_input",            f_text_input            },
-  { "setenv",                f_setenv                },
-  { "ftruncate",             f_ftruncate             },
-  { "open_file_dialog",      f_open_file_dialog      },
-  { "save_file_dialog",      f_save_file_dialog      },
-  { "open_directory_dialog", f_open_directory_dialog },
-  { "get_sandbox",           f_get_sandbox           },
+  { "poll_event",                      f_poll_event                      },
+  { "wait_event",                      f_wait_event                      },
+  { "set_cursor",                      f_set_cursor                      },
+  { "set_window_title",                f_set_window_title                },
+  { "set_window_represented_filename", f_set_window_represented_filename },
+  { "set_window_mode",                 f_set_window_mode                 },
+  { "get_window_mode",                 f_get_window_mode                 },
+  { "set_window_bordered",             f_set_window_bordered             },
+  { "set_window_hit_test",             f_set_window_hit_test             },
+  { "get_window_size",                 f_get_window_size                 },
+  { "set_window_size",                 f_set_window_size                 },
+  { "set_text_input_rect",             f_set_text_input_rect             },
+  { "clear_ime",                       f_clear_ime                       },
+  { "window_has_focus",                f_window_has_focus                },
+  { "raise_window",                    f_raise_window                    },
+  { "show_fatal_error",                f_show_fatal_error                },
+  { "rmdir",                           f_rmdir                           },
+  { "chdir",                           f_chdir                           },
+  { "mkdir",                           f_mkdir                           },
+  { "list_dir",                        f_list_dir                        },
+  { "absolute_path",                   f_absolute_path                   },
+  { "get_file_info",                   f_get_file_info                   },
+  { "get_clipboard",                   f_get_clipboard                   },
+  { "set_clipboard",                   f_set_clipboard                   },
+  { "get_primary_selection",           f_get_primary_selection           },
+  { "set_primary_selection",           f_set_primary_selection           },
+  { "get_process_id",                  f_get_process_id                  },
+  { "get_time",                        f_get_time                        },
+  { "sleep",                           f_sleep                           },
+  { "fuzzy_match",                     f_fuzzy_match                     },
+  { "set_window_opacity",              f_set_window_opacity              },
+  { "load_native_plugin",              f_load_native_plugin              },
+  { "path_compare",                    f_path_compare                    },
+  { "get_fs_type",                     f_get_fs_type                     },
+  { "text_input",                      f_text_input                      },
+  { "setenv",                          f_setenv                          },
+  { "ftruncate",                       f_ftruncate                       },
+  { "open_file_dialog",                f_open_file_dialog                },
+  { "save_file_dialog",                f_save_file_dialog                },
+  { "open_directory_dialog",           f_open_directory_dialog           },
+  { "get_sandbox",                     f_get_sandbox                     },
   { NULL, NULL }
 };
 
