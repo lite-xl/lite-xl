@@ -397,6 +397,15 @@ local commands = {
     set_primary_selection(dv.doc)
   end,
 
+  ["doc:select-whitespace"] = function(dv)
+    for idx, line1, col1 in dv.doc:get_selections(true) do
+      local line1, col1 = translate.start_of_whitespace(dv.doc, line1, col1)
+      local line2, col2 = translate.end_of_whitespace(dv.doc, line1, col1)
+      dv.doc:set_selections(idx, line2, col2, line1, col1)
+    end
+    set_primary_selection(dv.doc)
+  end,
+
   ["doc:join-lines"] = function(dv)
     for idx, line1, col1, line2, col2 in dv.doc:get_selections(true) do
       if line1 == line2 then line2 = line2 + 1 end
