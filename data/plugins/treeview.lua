@@ -561,11 +561,14 @@ end
 
 core.add_thread(function()
   while true do
+    local redraw = false
     for k,v in pairs(view.watches) do
       v:check(function(directory)
         view.cache[directory] = nil
+        redraw = true
       end)
     end
+    if redraw then core.redraw = true end
     coroutine.yield(0.01)
   end
 end)
