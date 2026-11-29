@@ -800,11 +800,11 @@ command.add(
 
   ["treeview:open-in-system"] = function(item)
     if PLATFORM == "Windows" then
-      system.exec(string.format("start \"\" %q", item.abs_filename))
+      process.start({ os.getenv("SystemRoot") .. "\\explorer.exe", item.abs_filename }, { detach = true })
     elseif string.find(PLATFORM, "Mac") then
-      system.exec(string.format("open %q", item.abs_filename))
+      process.start({ "open", item.abs_filename }, { detach = true })
     elseif PLATFORM == "Linux" or string.find(PLATFORM, "BSD") then
-      system.exec(string.format("xdg-open %q", item.abs_filename))
+      process.start({ "xdg-open", item.abs_filename }, { detach = true })
     end
   end
 })
@@ -814,8 +814,8 @@ if projectsearch then
   menu:register(function()
     local item = treeitem()
     return item and item.type == "dir"
-  end, { 
-    { text = "Find in directory", command = "treeview:search-in-directory" } 
+  end, {
+    { text = "Find in directory", command = "treeview:search-in-directory" }
   })
   command.add(function()
     return view.hovered_item and view.hovered_item.type == "dir"

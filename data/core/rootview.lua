@@ -328,7 +328,7 @@ function RootView:on_file_dropped(filename, x, y)
   if info and info.type == "dir" then
     if self.first_dnd_processed then
       -- first update done, open in new window
-      system.exec(string.format("%q %q", EXEFILE, filename))
+      process.start({ EXEFILE, filename }, { detach = true })
     else
       -- DND event before first update, this is sent by macOS when folder is dropped into the dock
       core.confirm_close_docs(core.docs, function(dirpath)
