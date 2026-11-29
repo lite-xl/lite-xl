@@ -6,16 +6,18 @@ First, please join the [Discord server](https://discord.gg/RWzqC3nx7K) or the
 [Matrix space](https://matrix.to/#/#lite-xl:matrix.org) where most of the coordination happens.
 Those spaces are bridged so you need only join one.
 
-# Generative AI Policy
+# Large Language Models (LLM) Policy
+
+tl;dr - LLM contributions are not accepted in this repository.
 
 tl;dr - Generative AI contributions are not accepted in this repository.
 
-You are not allowed to use GenAI for:
+You are not allowed to use LLMs for:
 1. Contributing code
 2. Creating Issues / Bug Reports / Pull Request descriptions
 3. Creating documentation
 
-You are allowed to use GenAI for:
+You are allowed to use LLMs for:
 1. Code review
 2. Brainstorming
 3. Translation for English as Second Language (ESL) users
