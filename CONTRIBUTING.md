@@ -10,7 +10,7 @@ Those spaces are bridged so you need only join one.
 
 tl;dr - LLM contributions are not accepted in this repository.
 
-tl;dr - Generative AI contributions are not accepted in this repository.
+> A copy of this policy can be found in `.no-llms-allowed/POLICY.md`.
 
 You are not allowed to use LLMs for:
 1. Contributing code
