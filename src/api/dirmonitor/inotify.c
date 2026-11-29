@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <errno.h>
 
 
 struct dirmonitor_internal {
@@ -32,8 +33,12 @@ void deinit_dirmonitor(struct dirmonitor_internal* monitor) {
 
 int get_changes_dirmonitor(struct dirmonitor_internal* monitor, char* buffer, int length) {
   struct pollfd fds[2] = { { .fd = monitor->fd, .events = POLLIN | POLLERR, .revents = 0 }, { .fd = monitor->sig[0], .events = POLLIN | POLLERR, .revents = 0 } };
-  poll(fds, 2, -1);
-  return read(monitor->fd, buffer, length);
+  if (poll(fds, 2, -1) < 0)
+    return errno == EINTR ? 0 : -1;
+  if (fds[1].revents != 0)
+    return 0;
+  ssize_t r = read(monitor->fd, buffer, length);
+  return r < 0 && errno == EINTR ? 0 : r;
 }
 
 
