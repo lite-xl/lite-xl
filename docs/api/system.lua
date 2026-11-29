@@ -337,16 +337,6 @@ function system.get_time() end
 function system.sleep(seconds) end
 
 ---
----Similar to os.execute() but does not return the exit status of the
----executed command and executes the process in a non blocking way by
----forking it to the background.
----Note: Do not use this function, use the Process API instead.
----
----@deprecated
----@param command string The command to execute.
-function system.exec(command) end
-
----
 ---Generates a matching score depending on how well the value of the
 ---given needle compares to that of the value in the haystack.
 ---
