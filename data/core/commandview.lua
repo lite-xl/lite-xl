@@ -36,12 +36,25 @@ local noop = function() end
 ---@field info string? Suggestion description (displayed on the right).
 
 
+---Callback when user submits the CommandView.
+---@alias core.commandview.callbacks.submit   fun(text:string, suggestion:core.commandview.suggestion)
+
+---Callback to get suggestions based on user input.
+---@alias core.commandview.callbacks.suggest  fun(text:string): core.commandview.suggestion[]
+
+---Callback when user cancels the CommandView.
+---@alias core.commandview.callbacks.cancel   fun(explicit:boolean)
+
+---Callback to validate whether the user can submit the text.
+---@alias core.commandview.callbacks.validate fun(text:string, suggestion:core.commandview.suggestion): boolean
+
+
 ---CommandView state.
 ---@class core.commandview.state
----@field submit fun(text:string, suggestion:core.commandview.suggestion) Callback when user submits the CommandView.
----@field suggest fun(text:string): core.commandview.suggestion[] Callback to get suggestions based on user input.
----@field cancel fun(explicit:boolean) Callback when user cancels the CommandView.
----@field validate fun(text:string, suggestion:core.commandview.suggestion): boolean Callback to validate whether the user can submit the text.
+---@field submit   core.commandview.callbacks.submit
+---@field suggest  core.commandview.callbacks.suggest
+---@field cancel   core.commandview.callbacks.cancel
+---@field validate core.commandview.callbacks.validate
 ---@field text string
 ---@field select_text boolean
 ---@field show_suggestions boolean
@@ -218,10 +231,10 @@ end
 
 ---Options passed into CommandView:enter().
 ---@class core.commandview.stateoption
----@field submit fun(text:string, suggestion:core.commandview.suggestion)? Callback when user submits the CommandView.
----@field suggest (fun(text:string): core.commandview.suggestion[])? Callback to get suggestions based on user input.
----@field cancel fun(explicit:boolean?)? Callback when user cancels the CommandView.
----@field validate (fun(text:string, suggestion:core.commandview.suggestion): boolean)? Callback to validate whether the user can submit the text.
+---@field submit   core.commandview.callbacks.submit?
+---@field suggest  core.commandview.callbacks.suggest?
+---@field cancel   core.commandview.callbacks.cancel?
+---@field validate core.commandview.callbacks.validate?
 ---@field text string?
 ---@field select_text boolean?
 ---@field show_suggestions boolean?
@@ -231,7 +244,7 @@ end
 ---Displays the CommandView prompt for user input.
 ---@param label string Prompt to show to the user.
 ---@param options core.commandview.stateoption Options controlling the appearance of the CommandView.
----@overload fun(label:string, submit:function, suggest:function, cancel:function, validate:function)
+---@overload fun(label:string,submit:core.commandview.callbacks.submit, suggest:core.commandview.callbacks.suggest, cancel:core.commandview.callbacks.cancel, validate:core.commandview.callbacks.validate)
 function CommandView:enter(label, options, ...)
   if self.state ~= default_state then
     return
