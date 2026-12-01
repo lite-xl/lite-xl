@@ -7,7 +7,7 @@ local DocView = require "core.docview"
 local View = require "core.view"
 
 
----DocView for a single line.
+---Doc for a single line.
 ---@class core.commandview.input : core.doc
 ---@field super core.doc
 local SingleLineDoc = Doc:extend()
@@ -19,6 +19,7 @@ function SingleLineDoc:insert(line, col, text)
 end
 
 ---A view for running commands, autocomplete and suggestions.
+---You should not create instances of this directly; you should instead use `core.command_view`.
 ---@class core.commandview : core.docview
 ---@field super core.docview
 local CommandView = DocView:extend()
@@ -39,7 +40,7 @@ local noop = function() end
 ---@class core.commandview.state
 ---@field submit fun(text:string, suggestion:core.commandview.suggestion) Callback when user submits the CommandView.
 ---@field suggest fun(text:string): core.commandview.suggestion[] Callback to get suggestions based on user input.
----@field cancel fun(explicit:boolean?) Callback when user cancels the CommandView.
+---@field cancel fun(explicit:boolean) Callback when user cancels the CommandView.
 ---@field validate fun(text:string, suggestion:core.commandview.suggestion): boolean Callback to validate whether the user can submit the text.
 ---@field text string
 ---@field select_text boolean
@@ -139,7 +140,7 @@ end
 
 
 ---Moves the currently selected suggestion.
----@param dir number Number of steps; Positive to move up, negative to move down.
+---@param dir integer Number of steps; Positive to move up, negative to move down.
 function CommandView:move_suggestion_idx(dir)
   local function overflow_suggestion_idx(n, count)
     if count == 0 then return 0 end
