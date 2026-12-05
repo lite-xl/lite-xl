@@ -9,9 +9,8 @@
 
 struct dirmonitor {
   SDL_Thread* thread;
-  SDL_Mutex* mutex;
   char buffer[64512];
-  volatile int length;
+  SDL_AtomicInt length;
   struct dirmonitor_internal* internal;
 };
 
@@ -55,19 +54,22 @@ static int f_check_dir_callback(int watch_id, const char* path, void* L) {
 
 static int dirmonitor_check_thread(void* data) {
   struct dirmonitor* monitor = data;
+  int length = 0, result = 0;
 
-  while (monitor->length >= 0) {
-    if (monitor->length == 0) {
-      int result = get_changes_dirmonitor(monitor->internal, monitor->buffer, sizeof(monitor->buffer));
-      SDL_LockMutex(monitor->mutex);
-      if (monitor->length == 0)
-        monitor->length = result;
-      SDL_UnlockMutex(monitor->mutex);
+  while ((length = SDL_GetAtomicInt(&monitor->length)) >= 0) {
+    if (length == 0) {
+      // queue empty, get more events
+      result = get_changes_dirmonitor(monitor->internal, monitor->buffer, sizeof(monitor->buffer));
+      if (!SDL_CompareAndSwapAtomicInt(&monitor->length, 0, result))
+        break; // length is probably -1 (GC)
     }
     SDL_Delay(1);
-    CustomEvent event;
-    SDL_zero(event);
-    push_custom_event("dirmonitor", &event);
+    if (result > 0) {
+      CustomEvent event;
+      SDL_zero(event);
+      push_custom_event("dirmonitor", &event);
+      result = 0;
+    }
   }
   return 0;
 }
@@ -77,7 +79,6 @@ static int f_dirmonitor_new(lua_State* L) {
   struct dirmonitor* monitor = lua_newuserdata(L, sizeof(struct dirmonitor));
   luaL_setmetatable(L, API_TYPE_DIRMONITOR);
   memset(monitor, 0, sizeof(struct dirmonitor));
-  monitor->mutex = SDL_CreateMutex();
   monitor->internal = init_dirmonitor();
   return 1;
 }
@@ -85,13 +86,10 @@ static int f_dirmonitor_new(lua_State* L) {
 
 static int f_dirmonitor_gc(lua_State* L) {
   struct dirmonitor* monitor = luaL_checkudata(L, 1, API_TYPE_DIRMONITOR);
-  SDL_LockMutex(monitor->mutex);
-  monitor->length = -1;
+  SDL_SetAtomicInt(&monitor->length, -1);
   deinit_dirmonitor(monitor->internal);
-  SDL_UnlockMutex(monitor->mutex);
   SDL_WaitThread(monitor->thread, NULL);
   SDL_free(monitor->internal);
-  SDL_DestroyMutex(monitor->mutex);
   return 0;
 }
 
@@ -116,6 +114,7 @@ static int f_noop(lua_State *L) { return 0; }
 
 static int f_dirmonitor_check(lua_State* L) {
   struct dirmonitor* monitor = luaL_checkudata(L, 1, API_TYPE_DIRMONITOR);
+  int length = 0;
   luaL_checktype(L, 2, LUA_TFUNCTION);
   if (!lua_isnoneornil(L, 3)) {
     luaL_checktype(L, 3, LUA_TFUNCTION);
@@ -125,19 +124,21 @@ static int f_dirmonitor_check(lua_State* L) {
   }
   lua_settop(L, 3);
 
-  SDL_LockMutex(monitor->mutex);
-  if (monitor->length < 0)
+  length = SDL_GetAtomicInt(&monitor->length);
+  if (length < 0) {
+    // GC
     lua_pushnil(L);
-  else if (monitor->length > 0) {
+  } else if (length > 0) {
     // Create a table for keeping track of what watch ids were notified in this check,
     // so that we avoid notifying multiple times.
     lua_newtable(L);
-    if (translate_changes_dirmonitor(monitor->internal, monitor->buffer, monitor->length, f_check_dir_callback, L) == 0)
-      monitor->length = 0;
+    if (translate_changes_dirmonitor(monitor->internal, monitor->buffer, length, f_check_dir_callback, L) == 0)
+      SDL_SetAtomicInt(&monitor->length, 0);
     lua_pushboolean(L, 1);
-  } else
+  } else {
+    // no events yet
     lua_pushboolean(L, 0);
-  SDL_UnlockMutex(monitor->mutex);
+  }
   return 1;
 }
 
