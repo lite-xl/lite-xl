@@ -106,7 +106,7 @@ local function split_cursor(dv, direction)
     and DocView.translate.previous_line
     or DocView.translate.next_line
   local last_line = nil
-  for _, l1, c1 in dv.doc:get_selections(false, direction == 1 and true or false) do
+  for _, l1, c1 in dv.doc:get_selections(false, direction == 1) do
     if last_line == nil or last_line == l1 or last_line - direction ~= l1 then
       if l1 + direction >= 1 and l1 + direction <= #dv.doc.lines then
         table.insert(new_cursors, { dv_translate(dv.doc, l1, c1, dv) })
