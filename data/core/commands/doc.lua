@@ -125,7 +125,9 @@ end
 local function set_cursor(dv, x, y, snap_type)
   local line, col = dv:resolve_screen_position(x, y)
   dv.doc:set_selection(line, col, line, col)
-  if snap_type == "word" or snap_type == "lines" then
+  if snap_type == "word" and common.is_whitespace(dv.doc:get_char(line, col)) then
+    command.perform("doc:select-whitespace")
+  elseif snap_type == "word" or snap_type == "lines" then
     command.perform("doc:select-" .. snap_type)
   end
   dv.mouse_selecting = { line, col, snap_type }
