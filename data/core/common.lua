@@ -16,10 +16,8 @@ end
 
 local whitespace = {
   ["\u{0009}"] = true, -- tab
-  ["\u{000A}"] = true, -- line feed
   ["\u{000B}"] = true, -- vertical tab
   ["\u{000C}"] = true, -- form feed
-  ["\u{000D}"] = true, -- carriage return
   ["\u{0020}"] = true, -- space
   ["\u{0085}"] = true, -- next line
   ["\u{00A0}"] = true, -- no-break space
@@ -35,8 +33,6 @@ local whitespace = {
   ["\u{2008}"] = true, -- punctuation space
   ["\u{2009}"] = true, -- thin space
   ["\u{200A}"] = true, -- hair space
-  ["\u{2028}"] = true, -- line separator
-  ["\u{2029}"] = true, -- paragraph separator
   ["\u{202F}"] = true, -- narrow no-break space
   ["\u{205F}"] = true, -- medium mathematical space
   ["\u{3000}"] = true, -- ideographic space
