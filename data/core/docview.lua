@@ -315,24 +315,18 @@ function DocView:on_mouse_moved(x, y, ...)
   end
 end
 
-
-local function is_whitespace(char)
-  return string.find(" \t", char, nil, true)
-end
-
-
 function DocView:mouse_selection(doc, snap_type, line1, col1, line2, col2)
   local swap = line2 < line1 or line2 == line1 and col2 <= col1
   if swap then
     line1, col1, line2, col2 = line2, col2, line1, col1
   end
   if snap_type == "word" then
-    if is_whitespace(doc:get_char(line1, col1)) then
+    if common.is_whitespace(doc:get_char(line1, col1)) then
       line1, col1 = translate.start_of_whitespace(doc, line1, col1)
     else
       line1, col1 = translate.start_of_word(doc, line1, col1)
     end
-    if is_whitespace(doc:get_char(line2, col2)) then
+    if common.is_whitespace(doc:get_char(line2, col2)) then
       line2, col2 = translate.end_of_whitespace(doc, line2, col2)
     else
       line2, col2 = translate.end_of_word(doc, line2, col2)
