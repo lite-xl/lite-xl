@@ -256,6 +256,8 @@ function CommandView:exit(submitted, inexplicit)
   self.state = default_state
   self.doc:reset()
   self.suggestions = {}
+  self.suggestion_idx = 0
+  self.last_change = "text"
   if not submitted then cancel(not inexplicit) end
   self.save_suggestion = nil
   self.last_text = ""
