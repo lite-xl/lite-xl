@@ -282,6 +282,7 @@ function DocView:scroll_to_make_visible(line, col)
   end
 end
 
+
 function DocView:on_mouse_moved(x, y, ...)
   DocView.super.on_mouse_moved(self, x, y, ...)
 
@@ -322,8 +323,16 @@ function DocView:mouse_selection(doc, snap_type, line1, col1, line2, col2)
     line1, col1, line2, col2 = line2, col2, line1, col1
   end
   if snap_type == "word" then
-    line1, col1 = translate.start_of_word(doc, line1, col1)
-    line2, col2 = translate.end_of_word(doc, line2, col2)
+    if common.is_whitespace(doc:get_char(line1, col1)) then
+      line1, col1 = translate.start_of_whitespace(doc, line1, col1)
+    else
+      line1, col1 = translate.start_of_word(doc, line1, col1)
+    end
+    if common.is_whitespace(doc:get_char(line2, col2)) then
+      line2, col2 = translate.end_of_whitespace(doc, line2, col2)
+    else
+      line2, col2 = translate.end_of_word(doc, line2, col2)
+    end
   elseif snap_type == "lines" then
     col1, col2, line2 = 1, 1, line2 + 1
   end

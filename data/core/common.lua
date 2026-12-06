@@ -14,6 +14,38 @@ function common.is_utf8_cont(s, offset)
 end
 
 
+local whitespace = {
+  ["\u{0009}"] = true, -- tab
+  ["\u{000B}"] = true, -- vertical tab
+  ["\u{000C}"] = true, -- form feed
+  ["\u{0020}"] = true, -- space
+  ["\u{00A0}"] = true, -- no-break space
+  ["\u{1680}"] = true, -- ogham space mark
+  ["\u{2000}"] = true, -- en quad
+  ["\u{2001}"] = true, -- em quad
+  ["\u{2002}"] = true, -- en space
+  ["\u{2003}"] = true, -- em space
+  ["\u{2004}"] = true, -- three-per-em space
+  ["\u{2005}"] = true, -- four-per-em space
+  ["\u{2006}"] = true, -- six-per-em space
+  ["\u{2007}"] = true, -- figure space
+  ["\u{2008}"] = true, -- punctuation space
+  ["\u{2009}"] = true, -- thin space
+  ["\u{200A}"] = true, -- hair space
+  ["\u{202F}"] = true, -- narrow no-break space
+  ["\u{205F}"] = true, -- medium mathematical space
+  ["\u{3000}"] = true, -- ideographic space
+}
+
+
+---Checks if the character is Unicode whitespace.
+---@param char string A single UTF-8 character.
+---@return boolean
+function common.is_whitespace(char)
+  return whitespace[char] == true
+end
+
+
 ---Returns an iterator that yields a UTF-8 character on each iteration.
 ---@param text string
 ---@return fun(): string
