@@ -19,7 +19,6 @@ local whitespace = {
   ["\u{000B}"] = true, -- vertical tab
   ["\u{000C}"] = true, -- form feed
   ["\u{0020}"] = true, -- space
-  ["\u{0085}"] = true, -- next line
   ["\u{00A0}"] = true, -- no-break space
   ["\u{1680}"] = true, -- ogham space mark
   ["\u{2000}"] = true, -- en quad
