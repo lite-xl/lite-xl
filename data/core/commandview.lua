@@ -244,13 +244,13 @@ end
 ---Displays the CommandView prompt for user input.
 ---@param label string Prompt to show to the user.
 ---@param options core.commandview.stateoption Options controlling the appearance of the CommandView.
----@overload fun(label:string,submit:core.commandview.callbacks.submit, suggest:core.commandview.callbacks.suggest, cancel:core.commandview.callbacks.cancel, validate:core.commandview.callbacks.validate)
+---@overload fun(label:string,submit?:core.commandview.callbacks.submit, suggest?:core.commandview.callbacks.suggest, cancel?:core.commandview.callbacks.cancel, validate?:core.commandview.callbacks.validate)
 function CommandView:enter(label, options, ...)
   if self.state ~= default_state then
     return
   end
 
-  if type(options) == "function" then
+  if type(options) ~= "table" then
     core.warn("Using CommandView:enter in a deprecated way")
     local submit, suggest, cancel, validate = options, ...
     ---@diagnostic disable-next-line:missing-fields
