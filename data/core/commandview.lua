@@ -253,7 +253,6 @@ function CommandView:enter(label, options, ...)
   if type(options) ~= "table" then
     core.warn("Using CommandView:enter in a deprecated way")
     local submit, suggest, cancel, validate = options, ...
-    ---@diagnostic disable-next-line:missing-fields
     options = {
       submit = submit,
       suggest = suggest,
