@@ -1,5 +1,116 @@
 # Changes Log
 
+## [2.1.9] - 2026-12-25
+
+This release adds selection length to the statusbar,
+and improves Python and JavaScript syntax highlighting.
+
+It fixes text rendering corruption with newer FreeType versions,
+improves text and caret rendering performance,
+and fixes bugs in EmptyView, TreeView, command palette, directory monitoring, and core editor code.
+
+SDL3 is bumped to 3.4.20 and FreeType is bumped to 2.15.0.
+
+**Note for macOS users**:
+`ctrl` is no longer automatically translated to `cmd`.
+You may need to update your key bindings to reflect this change.
+
+### Features
+
+* Add selection length on statusbar
+  ([#2129](https://github.com/lite-xl/lite-xl/pull/2129))
+
+* Update Python Syntax
+  ([#2108](https://github.com/lite-xl/lite-xl/pull/2108))
+
+* Add template string syntax handling
+  ([#2095](https://github.com/lite-xl/lite-xl/pull/2095))
+
+* Remove custom freetype subpixel filter weights and enable ClearType-style subpixel rendering
+  ([#2212](https://github.com/lite-xl/lite-xl/pull/2212))
+
+* Remove force ctrl > cmd translation on macOS
+  ([#2089](https://github.com/lite-xl/lite-xl/pull/2089))
+
+* Show error message in crash message box
+  ([#1461](https://github.com/lite-xl/lite-xl/pull/1461))
+
+* Allow groups to be used in end delimiter patterns in tokenizer
+  ([#1317](https://github.com/lite-xl/lite-xl/pull/1317))
+
+### Fixes
+
+* Clear `suggestion_idx` and `last_change` in CommandView
+  ([#2283](https://github.com/lite-xl/lite-xl/pull/2283))
+
+* Fix length data race in Dirmonitor
+  ([#2282](https://github.com/lite-xl/lite-xl/pull/2282))
+
+* Walk inotify events by their real record size in Dirmonitor
+  ([#2237](https://github.com/lite-xl/lite-xl/pull/2237))
+
+* Check for empty token array in `DocView:draw_line_text()`
+  ([#1879](https://github.com/lite-xl/lite-xl/pull/1879))
+
+* Sanitize tab index in `Node:add_view`
+  ([#1651](https://github.com/lite-xl/lite-xl/pull/1651))
+
+* Do not redraw cursor if blink is disabled or window not in focus
+  ([#2053](https://github.com/lite-xl/lite-xl/pull/2053))
+
+* Fix text drawing performance regression due to SDL3
+  ([#2278](https://github.com/lite-xl/lite-xl/pull/2278))
+
+* Consistently enforce stringification of text in fuzzy matching
+  ([#2097](https://github.com/lite-xl/lite-xl/pull/2097))
+
+* Clarify stack traces for require
+  ([#2101](https://github.com/lite-xl/lite-xl/pull/2101))
+
+* Do not modify `doc` with empty clipboard paste
+  ([#2185](https://github.com/lite-xl/lite-xl/pull/2185))
+
+* Fix EmptyView crash when commands displayed does not have a key binding
+  ([#1953](https://github.com/lite-xl/lite-xl/pull/1953))
+
+* Fix reading large amounts of data in `process.read()`
+  ([#1547](https://github.com/lite-xl/lite-xl/pull/1547))
+
+* Fix `scrollbar` misinterpreting `percent`
+  ([#1587](https://github.com/lite-xl/lite-xl/pull/1587))
+
+* Add NaN guard to `View:update_scrollbar`
+  ([3f28557a](https://github.com/lite-xl/lite-xl/commit/3f28557a))
+
+* Fix wrong detection in `detectindent` reported by Adam
+  ([#1500](https://github.com/lite-xl/lite-xl/pull/1500))
+
+* Fix crashes when creating a new file errors out
+  ([#2184](https://github.com/lite-xl/lite-xl/pull/2184))
+
+### Other changes
+
+* main: better name for main.c code
+  ([#2273](https://github.com/lite-xl/lite-xl/pull/2273))
+
+* build: bump SDL3 to 3.4.20
+  ([#2270](https://github.com/lite-xl/lite-xl/pull/2270))
+
+* fix(build): fix unicode patching for Lua on Windows
+  ([#2213](https://github.com/lite-xl/lite-xl/pull/2213))
+
+* Remove ilammy/msvc-dev-cmd
+  ([#2271](https://github.com/lite-xl/lite-xl/pull/2271))
+
+* Update runners and GitHub Actions versions
+  ([#2267](https://github.com/lite-xl/lite-xl/pull/2267))
+
+* Update desktop file
+  ([#2207](https://github.com/lite-xl/lite-xl/pull/2207))
+
+* comment typo in data/core/init.lua
+  ([#1549](https://github.com/lite-xl/lite-xl/pull/1549))
+
 ## [2.1.8] - 2025-06-09
 
 This release will be the first to use [SDL3](https://wiki.libsdl.org/SDL3/FrontPage),
@@ -27,7 +138,7 @@ This release also uses LTO to achieve some performance gain.
   ([#2080](https://github.com/lite-xl/lite-xl/pull/2080))
 
 * Make font loading function return proper error messages
-  ([#1919](https://github.com/lite-xl/lite-xl/pull/1919)
+  ([#1919](https://github.com/lite-xl/lite-xl/pull/1919))
 
 * Defer bitmap rendering when possible
   ([#1856](https://github.com/lite-xl/lite-xl/pull/1856))
