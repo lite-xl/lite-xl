@@ -99,7 +99,7 @@ Name: "portablemode"; Description: "Extract only, do not install"; Flags: unchec
 Name: "envPath"; Description: "Add Lite XL to PATH"; Flags: unchecked
 
 [Files]
-Source: "{#SourceDir}/lite-xl/*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "{#BuildDir}/lite-xl/*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]

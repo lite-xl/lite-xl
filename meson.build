@@ -72,6 +72,8 @@ if get_option('portable') or host_machine.system() == 'windows'
     lite_bindir = '/'
     lite_docdir = '/doc'
     lite_datadir = '/data'
+    lpm_userdir = 'data'
+    lpm_install_dir = '/'
     configure_file(
         input: 'resources' / 'windows' / 'lite-xl.exe.manifest.in',
         output: 'lite-xl.exe.manifest',
@@ -82,6 +84,8 @@ elif get_option('bundle') and host_machine.system() == 'darwin'
     lite_bindir = 'Contents' / 'MacOS'
     lite_docdir = 'Contents' / 'Resources'
     lite_datadir = 'Contents' / 'Resources'
+    lpm_userdir = 'Resources'
+    lpm_install_dir = 'Contents'
     conf_data.set(
         'CURRENT_YEAR',
         run_command('date', '+%Y', capture: true).stdout().strip()
@@ -95,18 +99,63 @@ elif get_option('bundle') and host_machine.system() == 'darwin'
         install_dir : 'Contents'
     )
 else
-    message()
     lite_bindir = 'bin'
     lite_docdir = get_option('datadir') / 'doc' / 'lite-xl'
     lite_datadir = get_option('datadir') / 'lite-xl'
+    lpm_userdir = 'lite-xl'
+    lpm_install_dir = get_option('datadir')
     if host_machine.system() == 'linux'
+        git_command = find_program('git', required : false)
+
+        if git_command.found()
+            git_tags = run_command(
+                [git_command, 'tag', '-l', '--sort=-version:refname', '--format=%(refname:strip=2) %(creatordate:short)'],
+                check : false
+            ).stdout().split('\n')
+
+            releases = []
+
+            foreach tag : git_tags
+                taga = tag.split(' ')
+                if taga.length() != 2
+                    continue
+                endif
+
+                ref = taga[0]
+                date = taga[1]
+                if not ref.startswith('v') or ref.contains('-')
+                    continue
+                endif
+
+                if ref.startswith('v1.0')
+                    # releases 1.01 to 1.09 used an invalid versioning scheme so we ignore them
+                    continue
+                endif
+
+                releases += '<release version="@0@" date="@1@" />'.format(ref, date)
+            endforeach
+
+            releases_tag = ''
+            if releases.length() > 0
+                releases_tag = '<releases>\n@0@\n</releases>'.format('\n'.join(releases))
+            endif
+
+            conf_data.set('METAINFO_RELEASES', releases_tag)
+        else
+            conf_data.set('METAINFO_RELEASES', '')
+        endif
+
         install_data('resources' / 'icons' / 'lite-xl.svg',
             install_dir : get_option('datadir') / 'icons' / 'hicolor' / 'scalable' / 'apps'
         )
         install_data('resources' / 'linux' / 'org.lite_xl.lite_xl.desktop',
             install_dir : get_option('datadir') / 'applications'
         )
-        install_data('resources' / 'linux' / 'org.lite_xl.lite_xl.appdata.xml',
+        configure_file(
+            input : 'resources' / 'linux' / 'org.lite_xl.lite_xl.appdata.xml.in',
+            output : 'org.lite_xl.lite_xl.appdata.xml',
+            configuration : conf_data,
+            install : true,
             install_dir : get_option('datadir') / 'metainfo'
         )
     endif
@@ -130,4 +179,5 @@ configure_file(
 if not get_option('source-only')
     subdir('src')
     subdir('scripts')
+    subdir('data')
 endif
