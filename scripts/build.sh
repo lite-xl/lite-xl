@@ -65,6 +65,7 @@ main() {
   local cross_platform
   local cross_arch
   local cross_file
+  local cmake_cross_file
   local reconfigure
   local lpm_path
   local should_reconfigure
@@ -113,12 +114,7 @@ main() {
         shift
         ;;
       -B|--bundle)
-        if [[ "$platform" != "darwin" ]]; then
-          echo "Warning: ignoring --bundle option, works only under macOS."
-        else
-          bundle="-Dbundle=true"
-          destdir="Lite XL.app"
-        fi
+        bundle="-Dbundle=true"
         shift
         ;;
       -P|--portable)
@@ -166,11 +162,6 @@ main() {
     exit 1
   fi
 
-  if [[ $platform == "macos" && $bundle == "-Dbundle=true" && $portable == "-Dportable=true" ]]; then
-      echo "Warning: \"bundle\" and \"portable\" specified; excluding portable package."
-      portable=""
-  fi
-
   # if CROSS_ARCH is used, it will be picked up
   cross="${cross:-$CROSS_ARCH}"
   if [[ -n "$cross" ]]; then
@@ -200,11 +191,23 @@ main() {
   elif [[ "${build_dir}" == "" ]]; then
     build_dir="$(get_default_build_dir)"
   fi
+  
+  if [[ $bundle == "-Dbundle=true" && "$platform" != "darwin" ]]; then
+    echo "Warning: ignoring --bundle option, works only under macOS."
+    bundle="-Dbundle=false"
+  elif [[ "$bundle" == "-Dbundle=true" ]]; then
+    destdir="Lite XL.app"
+  fi
+  
+  if [[ $platform == "darwin" && $bundle == "-Dbundle=true" && $portable == "-Dportable=true" ]]; then
+    echo "Warning: \"bundle\" and \"portable\" specified; excluding portable package."
+    portable=""
+  fi
 
   # arch and platform specific stuff
-  if [[ "$platform" == "macos" ]]; then
+  if [[ "$platform" == "darwin" ]]; then
     macos_version_min="10.11"
-    if [[ "$arch" == "arm64" ]]; then
+    if [[ "$arch" == "aarch64" ]]; then
       macos_version_min="11.0"
     fi
     export MACOSX_DEPLOYMENT_TARGET="$macos_version_min"
@@ -222,6 +225,20 @@ main() {
 
   mkdir -p "${build_dir}"
   if [[ -n "$force_fallback" ]]; then
+    if [[ -n "$cross" ]]; then
+      # try get cmake cross file from the meson one
+      cmake_cross_file="${cross_file#* }"
+      cmake_cross_file="${cmake_cross_file%.txt}.toolchain.cmake"
+      echo "Guessing cmake cross file: $cmake_cross_file"
+      if [[ ! -f "$cmake_cross_file" ]]; then
+        echo "error: cannot find corresponding cmake toolchain file for cross compilation"
+        exit 1
+      fi
+      if [[ "$cmake_cross_file" != /* && ! "$cmake_cross_file" =~ ^[a-zA-Z]:[/\\] ]]; then
+        cmake_cross_file="../../$cmake_cross_file"
+      fi
+      cmake_cross_file="-DCMAKE_TOOLCHAIN_FILE=$cmake_cross_file"
+    fi
     # download, build and add SDL3 to the pkgconfig search path
     pushd "${build_dir}"
     [[ ! -f "SDL3-$sdl3_version.tar.gz" ]] && curl --insecure -L -o "SDL3-$sdl3_version.tar.gz" \
@@ -241,7 +258,8 @@ main() {
       -DSDL_DBUS=ON -DSDL_IBUS=ON -DSDL_AUDIO=OFF -DSDL_GPU=OFF -DSDL_RPATH=OFF -DSDL_PIPEWIRE=OFF \
       -DSDL_CAMERA=OFF -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF -DSDL_HIDAPI=OFF -DSDL_DIALOG=ON -DSDL_X11_XTEST=OFF \
       -DSDL_POWER=OFF -DSDL_SENSOR=OFF -DSDL_VULKAN=OFF -DSDL_LIBUDEV=OFF -DSDL_SHARED=OFF -DSDL_STATIC=ON \
-      -DSDL_X11=ON -DSDL_WAYLAND=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_VENDOR_INFO=lite-xl
+      -DSDL_X11=ON -DSDL_WAYLAND=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_VENDOR_INFO=lite-xl \
+      $cmake_cross_file
     cmake --build "SDL3-$sdl3_version/build" && cmake --install "SDL3-$sdl3_version/build"
     pkg_config_path="--pkg-config-path=$(pwd -P)/prefix/lib/pkgconfig"
     popd
