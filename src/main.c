@@ -121,7 +121,7 @@ int main(int argc, char **argv) {
   signal(SIGPIPE, SIG_IGN);
 #endif
 
-  SDL_SetAppMetadata("Lite XL", LITE_PROJECT_VERSION_STR, "com.lite_xl.LiteXL");
+  SDL_SetAppMetadata("Lite XL", LITE_PROJECT_VERSION_STR, "org.lite_xl.lite_xl");
 
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
     fprintf(stderr, "Error initializing SDL: %s", SDL_GetError());
