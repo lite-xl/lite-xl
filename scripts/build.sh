@@ -20,6 +20,8 @@ show_help() {
   echo "-h --help                     Show this help and exit."
   echo "-m --mode MODE                Build type (plain,debug,debugoptimized,release,minsize)."
   echo "                              Default: release."
+  echo "-s --strip [BOOL]             Strips the output binaries (true, false)."
+  echo "                              Default: true for release mode, otherwise false."
   echo "-p --prefix PREFIX            Install directory prefix. Default: '/'."
   echo "-B --bundle                   Create an App bundle (macOS only)"
   echo "-A --addons                   Install extra plugins."
@@ -58,6 +60,7 @@ main() {
   local force_fallback
   local bundle="-Dbundle=false"
   local portable="-Dportable=false"
+  local strip
   local pgo
   local lto
   local lto_mode
@@ -85,6 +88,20 @@ main() {
       -m|--mode)
         build_type="$2"
         shift
+        shift
+        ;;
+      -s|--strip)
+        if [[ -n $2 ]] && [[ $2 != -* ]]; then
+          if [[ $2 != true ]] && [[ $2 != false ]]; then
+            echo "error: unsupported option '$2' for --strip"
+            exit 1
+          else
+            strip="-Dstrip=$2"
+            shift
+          fi
+        else
+          strip="-Dstrip=true"
+        fi
         shift
         ;;
       -r|--reconfigure)
@@ -203,6 +220,12 @@ main() {
     echo "Warning: \"bundle\" and \"portable\" specified; excluding portable package."
     portable=""
   fi
+  
+  if [[ -z "$strip" ]] && [[ "$build_type" == "release" ]]; then
+    strip="-Dstrip=true"
+  elif [[ -z "$strip" ]]; then
+    strip="-Dstrip=false"
+  fi
 
   # arch and platform specific stuff
   if [[ "$platform" == "darwin" ]]; then
@@ -280,6 +303,7 @@ main() {
     "${build_dir}" \
     --buildtype "$build_type" \
     --prefix "$prefix" \
+    $strip \
     $cross_file \
     $force_fallback \
     $bundle \
