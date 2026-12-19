@@ -22,8 +22,8 @@ on:
 # Builds & Uploads:
 # * Linux x86_64 Portable
 # * Linux App Image
-# * Mac Universal Portable
 # * Mac Universal DMG
+# * Mac x86_64 & arm64 DMG
 # * Windows x86_64 Portable
 # * Windows x86_64 Installer
 jobs:
@@ -139,7 +139,7 @@ jobs:
 
 
   build_darwin_universal:
-    name: Darwin (Universal)
+    name: Darwin (Packaging)
     needs: [version, build_darwin]
     runs-on: macos-26
     steps:
@@ -188,15 +188,29 @@ jobs:
             tar -C lite-xl-${{ needs.version.outputs.ref }}-universal-darwin-portable$ADDONS -zcvf lite-xl-${{ needs.version.outputs.ref }}-universal-darwin-portable$ADDONS.tar.gz .
           done
 
+      - name: Package Darwin (Per-Arch DMG Image & Portable)
+        run: |
+          for ARCH in x86_64 aarch64; do
+            for ADDONS in "" -addons; do
+              REF="lite-xl-${{ needs.version.outputs.ref }}$ADDONS-macos-${ARCH/aarch64/arm64}"
+              APP="package-bundle$ADDONS/$ARCH/Lite XL.app"
+              PORTABLE="package-portable$ADDONS/$ARCH"
+              find "$APP" "$PORTABLE" -type f -perm +111 \( -name 'lite-xl' -o -name 'lpm*' \) \
+                -exec codesign --force -s - {} \;
+              codesign --force --deep -s - "$APP"
+              dmgbuild -s resources/macos/lite-xl-dmg.py -D "app_path=$APP" "Lite XL" "$REF.dmg"
+              tar -C "$PORTABLE" -czvf "$REF-portable.tar.gz" lite-xl
+            done
+          done
+
       - name: Upload (Release)
         uses: actions/upload-artifact@v7
         with:
-          name: lite-xl-${{ needs.version.outputs.ref }}-universal-darwin-release
+          name: lite-xl-${{ needs.version.outputs.ref }}-darwin-release
           path: |
             lite-xl-${{ needs.version.outputs.ref }}-universal-darwin.dmg
-            lite-xl-${{ needs.version.outputs.ref }}-universal-darwin-portable.tar.gz
             lite-xl-${{ needs.version.outputs.ref }}-universal-darwin-addons.dmg
-            lite-xl-${{ needs.version.outputs.ref }}-universal-darwin-portable-addons.tar.gz
+            lite-xl-${{ needs.version.outputs.ref }}*-macos-*.dmg
 
 
   build_linux:
@@ -393,7 +407,6 @@ jobs:
             mv -v "$REF$ADDONS-x86_64-linux-portable.tar.gz" "$REF$ADDONS-linux-x86_64-portable.tar.gz"
             mv -v "$EXE-x86_64-linux.AppImage" "$EXE-x86_64.AppImage"
             mv -v "$REF-universal-darwin$ADDONS.dmg" "$REF$ADDONS-macos-universal.dmg"
-            mv -v "$REF-universal-darwin-portable$ADDONS.tar.gz" "$REF$ADDONS-macos-universal-portable.tar.gz"
             mv -v "$REF$ADDONS-x86_64-windows-portable.zip" "$REF$ADDONS-windows-x86_64.zip"
             mv -v "$REF$ADDONS-x86_64-windows-setup.exe" "$EXE-x86_64-setup.exe"
           done
