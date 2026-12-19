@@ -194,6 +194,49 @@ function StatusView:new()
   self:register_command_items()
 end
 
+-- Holds selection range cache
+local sel_range_cache = setmetatable({}, { __mode = "k" })
+
+---Get selection size from given selection range parameters
+---@param doc core.doc
+---@param line1 integer
+---@param col1 integer
+---@param line2 integer
+---@param col2 integer
+---@return integer sel_length
+local function get_selection_size(doc, line1, col1, line2, col2)
+  -- The selection cache gets invalidated when the document changes
+  local change_id = doc:get_change_id()
+  if not sel_range_cache[doc] or sel_range_cache[doc].id ~= change_id then
+    sel_range_cache[doc] = { id = change_id, selections = {} }
+  end
+
+  local sel_cache = sel_range_cache[doc].selections
+  local selection_name = string.format("%d:%d-%d:%d", line1, col1, line2, col2)
+  if not sel_cache[selection_name] then
+    local total_len = 0
+    -- Calculate selection length by going through selected line/lines
+    for i = line1, line2 do
+      local len
+      if line1 == line2 then
+        len = col2 - col1
+      else
+        if i == line1 then
+          len = #doc.lines[i] - col1
+        elseif i == line2 then
+          len = col2
+        else
+          len = #doc.lines[i]
+        end
+      end
+      total_len = total_len + len
+    end
+    sel_cache[selection_name] = total_len
+  end
+
+  return sel_cache[selection_name]
+end
+
 ---The predefined status bar items displayed when a document view is active.
 function StatusView:register_docview_items()
   if self:get_item("doc:file") then return end
@@ -247,33 +290,27 @@ function StatusView:register_docview_items()
 
   self:add_item({
     predicate = predicate_docview,
-    name = "doc:sel_length",
+    name = "doc:selection-length",
     alignment = StatusView.Item.LEFT,
     get_item = function()
       local dv = core.active_view
-      local selection_count = #dv.doc.selections/4
       local selection_length = 0
       -- Go through all the selections or carets in the docview
       for _, line1, col1, line2, col2 in dv.doc:get_selections(true) do
         if line1 ~= line2 or col1 ~= col2 then
-          selection_length = selection_length + dv.doc:get_selection_size(line1, col1, line2, col2)
+          selection_length = selection_length + get_selection_size(dv.doc, line1, col1, line2, col2)
         end
       end
 
       -- If selection length is zero, don't bother showing any status
       if selection_length == 0 then return {} end
 
-      -- Indicate if showing selection length for 1 selection, or more
-      local status_prefix = (selection_count <= 1 and "sel: " or "sels: ")
+      local status_suffix = (selection_length > 1 and " bytes selected" or " byte selected")
 
-      -- Show selection length in status
       return {
-        status_prefix, selection_length,
+        selection_length, status_suffix
       }
-    end,
-    position = -1,
-    tooltip = "selection length",
-    separator = self.separator2
+    end
   })
 
   self:add_item({
