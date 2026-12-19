@@ -75,12 +75,12 @@ jobs:
 
 
   build_darwin:
-    name: Darwin
+    name: Darwin (${{ matrix.config.arch }})
     needs: [version]
     strategy:
       matrix:
         config:
-          - { runner: macos-26-intel, arch: x86_64-darwin }
+          - { runner: macos-26, arch: x86_64-darwin, build_opts: "--cross-platform darwin --cross-arch x86_64" }
           - { runner: macos-26, arch: aarch64-darwin }
     runs-on: ${{ matrix.config.runner }}
     steps:
@@ -104,12 +104,20 @@ jobs:
 
       - name: Build & Package Mac (Bundle)
         run: |
-          scripts/build.sh --addons --debug --forcefallback --reconfigure --lto --bundle --mode ${{ needs.version.outputs.buildtype }} -b build
+          scripts/build.sh --addons --debug --forcefallback --reconfigure --lto --bundle --mode ${{ needs.version.outputs.buildtype }} ${{ matrix.config.build_opts }} -b build
+          # sign both lpm and lite-xl
+          find "build/Lite XL.app" -type f -perm +111 \( -name 'lite-xl' -o -name 'lpm*' \) \
+            -exec codesign --force -s - {} \;
+          # sign the bundle itself
+          codesign --force --deep -s - "build/Lite XL.app"
           tar -C build -czvf lite-xl-${{ needs.version.outputs.ref }}-${{ matrix.config.arch }}-bundle.tar.gz "Lite XL.app"
 
       - name: Build & Package Mac (Portable)
         run: |
-          scripts/build.sh --addons --debug --forcefallback --reconfigure --lto --portable --mode ${{ needs.version.outputs.buildtype }} -b build
+          scripts/build.sh --addons --debug --forcefallback --reconfigure --lto --portable --mode ${{ needs.version.outputs.buildtype }} ${{ matrix.config.build_opts }} -b build
+          # you are not supposed to use --deep for non bundle stuff, and we need to sign both lite-xl and lpm
+          find "build/lite-xl" -type f -perm +111 \( -name 'lite-xl' -o -name 'lpm*' \) \
+            -exec codesign --force -s - {} \;
           tar -C build -czvf lite-xl-${{ needs.version.outputs.ref }}-${{ matrix.config.arch }}-portable.tar.gz lite-xl
 
       - name: Upload (Intermediate)
@@ -123,7 +131,7 @@ jobs:
   build_darwin_universal:
     name: Darwin (Universal)
     needs: [version, build_darwin]
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
 
@@ -153,6 +161,8 @@ jobs:
             find package-$TYPE -type f -name lite-xl -perm +111 -print0 | \
               xargs -0 lipo -create -output "$(find $REF-universal-darwin-$TYPE -type f -name lite-xl -perm +111)"
           done
+          codesign --force --deep -s - "$REF-universal-darwin-bundle/Lite XL.app"
+          codesign --force -s - "$REF-universal-darwin-portable/lite-xl"
 
       - name: Package Darwin (Universal DMG Image)
         run: |
