@@ -286,7 +286,7 @@ function StatusView:register_docview_items()
       -- Go through all the selections or carets in the docview
       for _, line1, col1, line2, col2 in dv.doc:get_selections(true) do
         if line1 ~= line2 or col1 ~= col2 then
-          selection_length = selection_length + dv.doc:get_selection_size(line1, col1, line2, col2)
+          selection_length = selection_length + dv.doc:get_range_size(line1, col1, line2, col2)
         end
       end
 

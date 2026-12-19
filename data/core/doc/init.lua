@@ -209,13 +209,13 @@ end
 -- Holds selection range cache
 local sel_range_cache = setmetatable({}, { __mode = "k" })
 
----Get selection size from given selection range parameters
+---Get the content size in bytes for the given range
 ---@param line1 integer
 ---@param col1 integer
 ---@param line2 integer
 ---@param col2 integer
----@return integer sel_length
-function Doc:get_selection_size(line1, col1, line2, col2)
+---@return integer range_size
+function Doc:get_range_size(line1, col1, line2, col2)
 	-- The selection cache gets invalidated when the document changes
 	local change_id = self:get_change_id()
 	if not sel_range_cache[self] or sel_range_cache[self].id ~= change_id then
