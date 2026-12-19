@@ -685,6 +685,10 @@ function common.rm(path, recursively)
 
   if stat.type == "file" or stat.symlink then
     local removed, error = os.remove(path)
+    if not removed and PLATFORM == "Windows" then
+      -- on Windows, error (permission denied) can happen when deleting dir symlink
+      removed, error = system.rmdir(path)
+    end
     if not removed then
       return false, error, path
     end
