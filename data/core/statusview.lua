@@ -277,7 +277,7 @@ function StatusView:register_docview_items()
 
   self:add_item({
     predicate = predicate_docview,
-    name = "doc:sel_length",
+    name = "doc:selection-length",
     alignment = StatusView.Item.LEFT,
     get_item = function()
       local dv = core.active_view
@@ -294,15 +294,14 @@ function StatusView:register_docview_items()
       if selection_length == 0 then return {} end
 
       -- Indicate if showing selection length for 1 selection, or more
-      local status_prefix = (selection_count <= 1 and "sel: " or "sels: ")
+      local status_prefix = (selection_count <= 1 and "selection: " or "selections: ")
 
       -- Show selection length in status
       return {
         status_prefix, selection_length,
       }
     end,
-    position = -1,
-    tooltip = "selection length",
+    tooltip = "selection length in bytes",
     separator = self.separator2
   })
 
