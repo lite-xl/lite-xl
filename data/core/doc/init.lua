@@ -222,6 +222,10 @@ function Doc:get_range_size(line1, col1, line2, col2)
 		sel_range_cache[self] = { id = change_id, selections = {} }
 	end
 
+  line1, col1, line2, col2 = sort_positions(line1, col1, line2, col2)
+  line1, col1 = self:sanitize_position(line1, col1)
+  line2, col2 = self:sanitize_position(line2, col2)
+
 	local sel_cache = sel_range_cache[self].selections
 	local selection_name = string.format("%d:%d-%d:%d", line1, col1, line2, col2)
 	if not sel_cache[selection_name] then
