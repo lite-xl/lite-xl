@@ -1,5 +1,6 @@
 if get_option('bundle_plugins').length() > 0
     lpm_exe = find_program('lpm')
+    lpm_arch = []
     lpm_dirs = [
         '--configdir', meson.current_build_dir() / 'lpm_config',
         '--cachedir', meson.current_build_dir() / 'lpm_cache',
@@ -10,12 +11,17 @@ if get_option('bundle_plugins').length() > 0
         'https://github.com/lite-xl/lite-xl-colors.git:master',
         check: true,
     )
+    if meson.is_cross_build()
+        lpm_arch = ['--arch', host_machine.cpu_family() + '-' + host_machine.system()]
+    endif
+    
     plugin_bundle = custom_target(
         'lpm_plugins',
         input: 'meson.build',
         output: lpm_userdir,
         command: [
             lpm_exe,
+            lpm_arch,
             '--datadir', meson.project_source_root() / 'data',
             '--userdir', '@OUTPUT@',
             lpm_dirs,
