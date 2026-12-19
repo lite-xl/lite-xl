@@ -217,6 +217,11 @@ jobs:
     name: Linux (x86_64)
     needs: [version]
     runs-on: ubuntu-latest
+    # fix build-box not able to access git because of different ownership (build-box runs as uid 0)
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: /github/workspace
     steps:
       - uses: actions/checkout@v7
         with:
