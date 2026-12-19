@@ -22,6 +22,7 @@ error.txt
 lite-xl*
 LiteXL*
 
+!resources/icons/lite-xl.png
 !resources/windows/*.diff
 !resources/windows/*.exe.manifest.in
 !resources/macos/*.py
