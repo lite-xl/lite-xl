@@ -25,6 +25,7 @@ if get_option('bundle_plugins').length() > 0
             '--datadir', meson.project_source_root() / 'data',
             '--userdir', '@OUTPUT@',
             lpm_dirs,
+            '--reinstall',
             '--assume-yes',
             '--mod-version=3',
             'install',
