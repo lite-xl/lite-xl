@@ -281,7 +281,6 @@ function StatusView:register_docview_items()
     alignment = StatusView.Item.LEFT,
     get_item = function()
       local dv = core.active_view
-      local selection_count = #dv.doc.selections/4
       local selection_length = 0
       -- Go through all the selections or carets in the docview
       for _, line1, col1, line2, col2 in dv.doc:get_selections(true) do
@@ -290,19 +289,14 @@ function StatusView:register_docview_items()
         end
       end
 
-      -- If selection length is zero, don't bother showing any status
       if selection_length == 0 then return {} end
 
-      -- Indicate if showing selection length for 1 selection, or more
-      local status_prefix = (selection_count <= 1 and "selection: " or "selections: ")
+      local status_suffix = (selection_length > 1 and " bytes selected" or " byte selected")
 
-      -- Show selection length in status
       return {
-        status_prefix, selection_length,
+        selection_length, status_suffix
       }
-    end,
-    tooltip = "selection length in bytes",
-    separator = self.separator2
+    end
   })
 
   self:add_item({
