@@ -132,7 +132,7 @@ else
                     continue
                 endif
 
-                releases += '<release version="@0@" date="@1@" />'.format(ref, date)
+                releases += '<release version="@0@" date="@1@" />'.format(ref.substring(1), date)
             endforeach
 
             releases_tag = ''
