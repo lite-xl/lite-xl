@@ -110,6 +110,7 @@ int main(int argc, char **argv) {
 #endif
 
   SDL_SetAppMetadata("Lite XL", LITE_PROJECT_VERSION_STR, "com.lite_xl.LiteXL");
+  SDL_SetHint(SDL_HINT_IME_IMPLEMENTED_UI, "composition");
   if (!SDL_Init(SDL_INIT_EVENTS)) {
     fprintf(stderr, "Error initializing sdl: %s", SDL_GetError());
     exit(1);

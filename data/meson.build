@@ -12,6 +12,7 @@ if get_option('bundle_plugins').length() > 0
         command: [
             lpm_exe,
             lpm_arch,
+            '--reinstall',
             '--datadir', meson.project_source_root() / 'data',
             '--userdir', '@OUTPUT0@',
             '--cachedir', '@OUTPUT1@',
