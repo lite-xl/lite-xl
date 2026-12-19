@@ -104,7 +104,7 @@ else
     lite_datadir = get_option('datadir') / 'lite-xl'
     lpm_userdir = 'lite-xl'
     lpm_install_dir = get_option('datadir')
-    if host_machine.system() == 'linux'
+    if host_machine.system() == 'linux' or host_machine.system() == 'openbsd'
         git_command = find_program('git', required : false)
 
         if git_command.found()
