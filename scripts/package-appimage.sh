@@ -65,7 +65,7 @@ setup_appimagetool() {
 }
 
 generate_appimage() {
-  [[ ! -e $BUILD_DIR ]] && scripts/build.sh $@
+  [[ ! -e $BUILD_DIR ]] && scripts/build.sh -b "$BUILD_DIR" -p /usr
 
   if [ -e LiteXL.AppDir ]; then
     rm -rf LiteXL.AppDir
@@ -73,16 +73,16 @@ generate_appimage() {
 
   echo "Creating LiteXL.AppDir..."
 
-  DESTDIR="$(realpath LiteXL.AppDir)" meson install -C ${BUILD_DIR}
+  # reconfigure the directory to be non-portable in case it was portable before
+  meson configure "$BUILD_DIR" --prefix /usr -Dportable=false
+  DESTDIR="$(realpath LiteXL.AppDir)" meson install -C "$BUILD_DIR" --skip-subprojects=freetype2,lua,pcre2
 
   cp resources/icons/lite-xl.svg LiteXL.AppDir/
+  cp resources/icons/lite-xl.png LiteXL.AppDir/
   cp resources/linux/com.lite_xl.LiteXL.desktop LiteXL.AppDir/
-
-  # https://github.com/lite-xl/lite-xl/issues/1912
-  mkdir -p ./LiteXL.AppDir/usr/share/../bin
-  mv ./LiteXL.AppDir/lite-xl ./LiteXL.AppDir/usr/bin
-  mv ./LiteXL.AppDir/data ./LiteXL.AppDir/usr/share/lite-xl
-  rm -rf ./LiteXL.AppDir/lib64 ./LiteXL.AppDir/include
+  
+  # appimagetool does not recognize metainfo.xml
+  mv LiteXL.AppDir/usr/share/metainfo/com.lite_xl.LiteXL.metainfo.xml LiteXL.AppDir/usr/share/metainfo/com.lite_xl.LiteXL.appdata.xml
 
   echo "Creating AppRun..."
 	cat >> LiteXL.AppDir/AppRun <<- 'EOF'
