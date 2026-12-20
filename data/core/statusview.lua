@@ -277,6 +277,30 @@ function StatusView:register_docview_items()
 
   self:add_item({
     predicate = predicate_docview,
+    name = "doc:selection-length",
+    alignment = StatusView.Item.LEFT,
+    get_item = function()
+      local dv = core.active_view
+      local selection_length = 0
+      -- Go through all the selections or carets in the docview
+      for _, line1, col1, line2, col2 in dv.doc:get_selections(true) do
+        if line1 ~= line2 or col1 ~= col2 then
+          selection_length = selection_length + dv.doc:get_range_size(line1, col1, line2, col2)
+        end
+      end
+
+      if selection_length == 0 then return {} end
+
+      local status_suffix = (selection_length > 1 and " bytes selected" or " byte selected")
+
+      return {
+        selection_length, status_suffix
+      }
+    end
+  })
+
+  self:add_item({
+    predicate = predicate_docview,
     name = "doc:indentation",
     alignment = StatusView.Item.RIGHT,
     get_item = function()
