@@ -961,6 +961,13 @@ function core.step()
     end
   end
 
+  -- update window filename hint
+  local current_represented_filename = core.active_view.get_represented_filename and core.active_view:get_represented_filename()
+  if current_represented_filename ~= core.window_represented_filename then
+    system.set_window_represented_filename(core.window, current_represented_filename or "")
+    core.window_represented_filename = current_represented_filename
+  end
+
   -- update window title
   local current_title = get_title_filename(core.active_view)
   if current_title ~= nil and current_title ~= core.window_title then

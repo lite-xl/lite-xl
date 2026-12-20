@@ -104,6 +104,17 @@ function system.set_cursor(type) end
 ---@param title string
 function system.set_window_title(window, title) end
 
+---
+---Change the file represented by this window.
+---On macOS, this sets the document proxy icon.
+---It does nothing on other platforms.
+---
+---@param window renwindow
+---@param filename string
+---@return boolean success Always true on non-macOS platforms
+---@return string? err
+function system.set_window_represented_filename(window, filename) end
+
 ---@alias system.windowmode
 ---| "normal"
 ---| "minimized"
