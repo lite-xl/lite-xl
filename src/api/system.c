@@ -676,52 +676,108 @@ static int f_absolute_path(lua_State *L) {
 static int f_get_file_info(lua_State *L) {
   const char *path = luaL_checkstring(L, 1);
 
-  lua_newtable(L);
 #ifdef _WIN32
-  LPWSTR wpath = utfconv_utf8towc(path);
+  lxl_arena *A = lxl_arena_init(L);
+  LPWSTR wpath = utfconv_fromutf8(A, path);
   if (wpath == NULL) {
     lua_pushnil(L); lua_pushstring(L, UTFCONV_ERROR_INVALID_CONVERSION);
     return 2;
   }
-  WIN32_FILE_ATTRIBUTE_DATA data;
-  if (!GetFileAttributesExW(wpath, GetFileExInfoStandard, &data)) {
-    SDL_free(wpath);
-    lua_pushnil(L); push_win32_error(L, GetLastError());
-    return 2;
+  lua_newtable(L);
+  DWORD attr = 0;
+  LARGE_INTEGER mtime = { 0 }, file_size = { 0 };
+  bool is_symlink = false, resolved = false, broken = false;
+
+  for (int i = 0; i < 2; i++) {
+    FILE_ATTRIBUTE_TAG_INFO tag_info = { 0 };
+    FILE_BASIC_INFO basic_info = { 0 };
+    LARGE_INTEGER fs = { 0 };
+    HANDLE fh = CreateFileW(
+      wpath,
+      FILE_READ_ATTRIBUTES,
+      FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+      NULL,
+      OPEN_EXISTING,
+      // if is_symlink, resolve the symlink when CreateFile
+      (is_symlink ? 0 : FILE_FLAG_OPEN_REPARSE_POINT) | FILE_FLAG_BACKUP_SEMANTICS,
+      NULL
+    );
+    if (fh == INVALID_HANDLE_VALUE
+        || !GetFileSizeEx(fh, &fs)
+        || !GetFileInformationByHandleEx(fh, FileBasicInfo, &basic_info, sizeof(basic_info))
+        || !GetFileInformationByHandleEx(fh, FileAttributeTagInfo, &tag_info, sizeof(tag_info))) {
+      broken = true;
+    } else {
+      attr = tag_info.FileAttributes;
+      mtime = basic_info.LastWriteTime;
+      file_size = fs;
+    }
+    if (fh != INVALID_HANDLE_VALUE) CloseHandle(fh);
+
+    if (!broken && is_symlink) {
+      resolved = true;
+    } else if (broken && !is_symlink) {
+      // path / symlink not found
+      lua_pushnil(L);
+      push_win32_error(L, GetLastError());
+      return 2;
+    }
+
+    if ((tag_info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && tag_info.ReparseTag == IO_REPARSE_TAG_SYMLINK) {
+      // read the linked target without FILE_FLAG_OPEN_REPARSE_POINT
+      is_symlink = true;
+      continue;
+    }
+    break;
   }
-  SDL_free(wpath);
-  ULARGE_INTEGER large_int = {0};
+  
+  lua_pushboolean(L, is_symlink);
+  lua_setfield(L, -2, "symlink");
   #define TICKS_PER_MILISECOND 10000
   #define EPOCH_DIFFERENCE 11644473600000LL
   // https://stackoverflow.com/questions/6161776/convert-windows-filetime-to-second-in-unix-linux
-  large_int.HighPart = data.ftLastWriteTime.dwHighDateTime; large_int.LowPart = data.ftLastWriteTime.dwLowDateTime;
-  lua_pushnumber(L, (double)((large_int.QuadPart / TICKS_PER_MILISECOND - EPOCH_DIFFERENCE)/1000.0));
+  lua_pushnumber(L, (double)((mtime.QuadPart / TICKS_PER_MILISECOND - EPOCH_DIFFERENCE)/1000.0));
   lua_setfield(L, -2, "modified");
 
-  large_int.HighPart = data.nFileSizeHigh; large_int.LowPart = data.nFileSizeLow;
-  lua_pushinteger(L, large_int.QuadPart);
+  lua_pushinteger(L, file_size.QuadPart);
   lua_setfield(L, -2, "size");
 
-  lua_pushstring(L, data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ? "dir" : "file");
+  if (is_symlink && !resolved) {
+    lua_pushnil(L); // broken link
+  } else if (attr & FILE_ATTRIBUTE_DIRECTORY) {
+    lua_pushliteral(L, "dir");
+  } else {
+    lua_pushliteral(L, "file");
+  }
   lua_setfield(L, -2, "type");
-
-  lua_pushboolean(L, data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY && data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT);
-  lua_setfield(L, -2, "symlink");
 #else
-  struct stat s;
-  int err = stat(path, &s);
+  lua_newtable(L);
+  struct stat s1, s2;
+  int err = lstat(path, &s1);
   if (err < 0) {
     lua_pushnil(L);
     lua_pushstring(L, strerror(errno));
     return 2;
   }
 
-  lua_pushinteger(L, s.st_size);
+  bool is_symlink = S_ISLNK(s1.st_mode);
+  lua_pushboolean(L, is_symlink);
+  lua_setfield(L, -2, "symlink");
+
+  struct stat *s = &s1;
+  if (is_symlink) {
+    err = stat(path, &s2);
+    // Use the result of lstat if the symlink is broken
+    if (!err)
+      s = &s2;
+  }
+
+  lua_pushinteger(L, s->st_size);
   lua_setfield(L, -2, "size");
 
-  if (S_ISREG(s.st_mode)) {
+  if (S_ISREG(s->st_mode)) {
     lua_pushstring(L, "file");
-  } else if (S_ISDIR(s.st_mode)) {
+  } else if (S_ISDIR(s->st_mode)) {
     lua_pushstring(L, "dir");
   } else {
     lua_pushnil(L);
@@ -730,25 +786,18 @@ static int f_get_file_info(lua_State *L) {
 
   double mtime;
   #if _BSD_SOURCE || _SVID_SOURCE || _XOPEN_SOURCE > 700 || _POSIX_C_SOURCE >= 200809L
-    mtime = (double)s.st_mtim.tv_sec + (s.st_mtim.tv_nsec / 1000000000.0);
+    mtime = (double)s->st_mtim.tv_sec + (s->st_mtim.tv_nsec / 1000000000.0);
   #elif __APPLE__
     #if !defined(_POSIX_C_SOURCE) || defined(_DARWIN_C_SOURCE)
-      mtime = (double)s.st_mtimespec.tv_sec + (s.st_mtimespec.tv_nsec / 1000000000.0);
+      mtime = (double)s->st_mtimespec.tv_sec + (s->st_mtimespec.tv_nsec / 1000000000.0);
     #else
-      mtime = (double)s.st_mtime + (s.st_atimensec / 1000000000.0);
+      mtime = (double)s->st_mtime + (s->st_mtimensec / 1000000000.0);
     #endif
   #else
-    mtime = s.st_mtime;
+    mtime = s->st_mtime;
   #endif
   lua_pushnumber(L, mtime);
   lua_setfield(L, -2, "modified");
-
-  if (S_ISDIR(s.st_mode)) {
-    if (lstat(path, &s) == 0) {
-      lua_pushboolean(L, S_ISLNK(s.st_mode));
-      lua_setfield(L, -2, "symlink");
-    }
-  }
 #endif
   return 1;
 }
