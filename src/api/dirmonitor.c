@@ -11,6 +11,7 @@ struct dirmonitor {
   SDL_Thread* thread;
   char buffer[64512];
   SDL_AtomicInt length;
+  SDL_Semaphore *signal;
   struct dirmonitor_internal* internal;
 };
 
@@ -57,18 +58,18 @@ static int dirmonitor_check_thread(void* data) {
   int length = 0;
 
   while ((length = SDL_GetAtomicInt(&monitor->length)) >= 0) {
-    int result = 0;
     if (length == 0) {
       // queue empty, get more events
-      result = get_changes_dirmonitor(monitor->internal, monitor->buffer, sizeof(monitor->buffer));
+      int result = get_changes_dirmonitor(monitor->internal, monitor->buffer, sizeof(monitor->buffer));
       if (!SDL_CompareAndSwapAtomicInt(&monitor->length, 0, result))
         break; // length is probably -1 (GC)
-    }
-    SDL_Delay(1);
-    if (result > 0) {
+      if (result == 0) SDL_Delay(1); // edge case, we need to fix this
+    } else {
+      // wait for queue to get empty
       CustomEvent event;
       SDL_zero(event);
       push_custom_event("dirmonitor", &event);
+      SDL_WaitSemaphore(monitor->signal);
     }
   }
   return 0;
@@ -80,6 +81,7 @@ static int f_dirmonitor_new(lua_State* L) {
   luaL_setmetatable(L, API_TYPE_DIRMONITOR);
   memset(monitor, 0, sizeof(struct dirmonitor));
   SDL_SetAtomicInt(&monitor->length, 0);
+  monitor->signal = SDL_CreateSemaphore(0);
   monitor->internal = init_dirmonitor();
   return 1;
 }
@@ -87,9 +89,12 @@ static int f_dirmonitor_new(lua_State* L) {
 
 static int f_dirmonitor_gc(lua_State* L) {
   struct dirmonitor* monitor = luaL_checkudata(L, 1, API_TYPE_DIRMONITOR);
+  // assumption: nobody sets this value without CAS except on main thread
   SDL_SetAtomicInt(&monitor->length, -1);
+  SDL_SignalSemaphore(monitor->signal);
   deinit_dirmonitor(monitor->internal);
   SDL_WaitThread(monitor->thread, NULL);
+  SDL_DestroySemaphore(monitor->signal);
   SDL_free(monitor->internal);
   return 0;
 }
@@ -132,8 +137,10 @@ static int f_dirmonitor_check(lua_State* L) {
     // Create a table for keeping track of what watch ids were notified in this check,
     // so that we avoid notifying multiple times.
     lua_newtable(L);
-    if (translate_changes_dirmonitor(monitor->internal, monitor->buffer, length, f_check_dir_callback, L) == 0)
+    if (translate_changes_dirmonitor(monitor->internal, monitor->buffer, length, f_check_dir_callback, L) == 0) {
       SDL_SetAtomicInt(&monitor->length, 0);
+      SDL_SignalSemaphore(monitor->signal);
+    }
     lua_pushboolean(L, 1);
   } else {
     // no events yet
