@@ -273,6 +273,21 @@ main() {
       "minsize") cmake_build_type="MinSizeRel";;
       *) cmake_build_type="Release";;
     esac
+    
+    # patch SDL3 just as meson would
+    for p in ../subprojects/packagefiles/sdl3/*.patch; do
+      [[ -f "$p" ]] || continue # skip glob itself being passed
+      if patch -p1 -d "SDL3-$sdl3_version" --dry-run -i "../$p" 2>/dev/null; then
+        patch -p1 -d "SDL3-$sdl3_version" -i "../$p"
+        echo "Applied $p"
+      elif patch -p1 -d "SDL3-$sdl3_version" -R --dry-run -i "../$p" 2>/dev/null; then
+        echo "Already applied, skipping $p"
+      else
+        echo "error: Failed to apply patch $p"
+        exit 1
+      fi
+    done
+    
     # use -DCMAKE_INSTALL_LIBDIR to work around possibility of cmake using lib64 instead of lib
     cmake -S "SDL3-$sdl3_version" -B "SDL3-$sdl3_version/build" -GNinja \
       -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=$([[ -n $lto ]] && echo ON || echo OFF) \
