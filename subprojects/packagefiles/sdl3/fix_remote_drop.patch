@@ -1,0 +1,60 @@
+diff --git a/src/video/wayland/SDL_waylanddatamanager.h b/src/video/wayland/SDL_waylanddatamanager.h
+index 74fc991d3..2fd122d33 100644
+--- a/src/video/wayland/SDL_waylanddatamanager.h
++++ b/src/video/wayland/SDL_waylanddatamanager.h
+@@ -94,7 +94,7 @@ struct SDL_WaylandDataDevice
+     uint32_t drag_serial;
+     SDL_WaylandDataOffer *drag_offer;
+     SDL_WaylandDataOffer *selection_offer;
+-    const char *mime_type;
++    const char *mime_type_file, *mime_type_text;
+     bool has_mime_file, has_mime_text;
+     SDL_Window *dnd_window;
+ 
+diff --git a/src/video/wayland/SDL_waylandevents.c b/src/video/wayland/SDL_waylandevents.c
+index 8456f0107..7023b5888 100644
+--- a/src/video/wayland/SDL_waylandevents.c
++++ b/src/video/wayland/SDL_waylandevents.c
+@@ -2776,13 +2776,13 @@ static void data_device_handle_enter(void *data, struct wl_data_device *wl_data_
+ #ifdef SDL_USE_LIBDBUS
+         if (Wayland_data_offer_has_mime(data_device->drag_offer, FILE_PORTAL_MIME)) {
+             data_device->has_mime_file = true;
+-            data_device->mime_type = FILE_PORTAL_MIME;
++            data_device->mime_type_file = FILE_PORTAL_MIME;
+             wl_data_offer_accept(id, serial, FILE_PORTAL_MIME);
+         }
+ #endif
+         if (Wayland_data_offer_has_mime(data_device->drag_offer, FILE_MIME)) {
+             data_device->has_mime_file = true;
+-            data_device->mime_type = FILE_MIME;
++            data_device->mime_type_file = FILE_MIME;
+             wl_data_offer_accept(id, serial, FILE_MIME);
+         }
+ 
+@@ -2791,7 +2791,7 @@ static void data_device_handle_enter(void *data, struct wl_data_device *wl_data_
+         for (size_t i = 0; i < mime_count; ++i) {
+             if (Wayland_data_offer_has_mime(data_device->drag_offer, text_mime_types[i])) {
+                 data_device->has_mime_text = true;
+-                data_device->mime_type = text_mime_types[i];
++                data_device->mime_type_text = text_mime_types[i];
+                 wl_data_offer_accept(id, serial, text_mime_types[i]);
+                 break;
+             }
+@@ -2934,8 +2934,8 @@ static void data_device_handle_drop(void *data, struct wl_data_device *wl_data_d
+          * non paths that are not visible to the application
+          */
+         if (!drop_handled) {
+-            void *buffer = Wayland_data_offer_receive(data_device->drag_offer, data_device->mime_type, &length, false);
+             if (data_device->has_mime_file) {
++                void *buffer = Wayland_data_offer_receive(data_device->drag_offer, data_device->mime_type_file, &length, true);
+                 if (buffer) {
+                     char *saveptr = NULL;
+                     char *token = SDL_strtok_r((char *)buffer, "\r\n", &saveptr);
+@@ -2952,6 +2952,7 @@ static void data_device_handle_drop(void *data, struct wl_data_device *wl_data_d
+                 }
+                 drop_handled = true;
+             } else if (data_device->has_mime_text) {
++                void *buffer = Wayland_data_offer_receive(data_device->drag_offer, data_device->mime_type_text, &length, false);
+                 if (buffer) {
+                     char *saveptr = NULL;
+                     char *token = SDL_strtok_r((char *)buffer, "\r\n", &saveptr);
