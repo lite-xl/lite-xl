@@ -294,10 +294,10 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
     -- continue trying to match the end pattern of a pair if we have a state set
     if current_pattern_idx > 0 then
       local p = current_syntax.patterns[current_pattern_idx]
-      local find_results = find_text(text, p, i, false, true)
+      local pend_results = find_text(text, p, i, false, true)
       local s, e
-      if find_results then
-        s, e = find_results[1], find_results[2]
+      if pend_results then
+        s, e = pend_results[1], pend_results[2]
       end
       -- Use the first token type specified in the type table for the "middle"
       -- part of the subsyntax.
@@ -308,14 +308,14 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
       -- first, before the found delimeter, as ending the subsyntax takes
       -- precedence over ending the delimiter in the subsyntax.
       if subsyntax_info then
-        local find_result = find_text(text, subsyntax_info, i, false, true)
+        local subsyntax_end_results = find_text(text, subsyntax_info, i, false, true)
         -- If we find that we end the subsyntax before the
         -- delimiter, push the token, and signal we shouldn't
         -- treat the bit after as a token to be normally parsed
         -- (as it's the syntax delimiter).
-        if find_result and find_result[1] and (s == nil or find_result[1] < s) then
-          push_token(res, token_type, text:usub(i, find_result[1] - 1))
-          i = find_result[1]
+        if subsyntax_end_results and subsyntax_end_results[1] and (s == nil or subsyntax_end_results[1] < s) then
+          push_token(res, token_type, text:usub(i, subsyntax_end_results[1] - 1))
+          i = subsyntax_end_results[1]
           cont = false
         end
       end
@@ -328,7 +328,7 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
             push_token(res, token_type, text:usub(i, s - 1))
           end
           -- Push the end delimiter
-          push_tokens(res, current_syntax, p, text, find_results)
+          push_tokens(res, current_syntax, p, text, pend_results)
           set_subsyntax_pattern_idx(0)
           i = e + 1
         else
@@ -341,10 +341,10 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
     -- we're ending early in the middle of a delimiter, or
     -- just normally, upon finding a token.
     while subsyntax_info do
-      local find_results = find_text(text, subsyntax_info, i, true, true)
-      if find_results and find_results[1] then
-        local s, e = find_results[1], find_results[2]
-        push_tokens(res, current_syntax, subsyntax_info, text, find_results)
+      local subsyntax_results = find_text(text, subsyntax_info, i, true, true)
+      if subsyntax_results and subsyntax_results[1] then
+        local s, e = subsyntax_results[1], subsyntax_results[2]
+        push_tokens(res, current_syntax, subsyntax_info, text, subsyntax_results)
         -- On finding unescaped delimiter, pop it.
         pop_subsyntax()
         i = e + 1
