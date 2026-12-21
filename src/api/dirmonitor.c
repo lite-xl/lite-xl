@@ -54,9 +54,10 @@ static int f_check_dir_callback(int watch_id, const char* path, void* L) {
 
 static int dirmonitor_check_thread(void* data) {
   struct dirmonitor* monitor = data;
-  int length = 0, result = 0;
+  int length = 0;
 
   while ((length = SDL_GetAtomicInt(&monitor->length)) >= 0) {
+    int result = 0;
     if (length == 0) {
       // queue empty, get more events
       result = get_changes_dirmonitor(monitor->internal, monitor->buffer, sizeof(monitor->buffer));
@@ -68,7 +69,6 @@ static int dirmonitor_check_thread(void* data) {
       CustomEvent event;
       SDL_zero(event);
       push_custom_event("dirmonitor", &event);
-      result = 0;
     }
   }
   return 0;
