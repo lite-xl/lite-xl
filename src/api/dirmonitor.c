@@ -115,7 +115,6 @@ static int f_noop(lua_State *L) { return 0; }
 
 static int f_dirmonitor_check(lua_State* L) {
   struct dirmonitor* monitor = luaL_checkudata(L, 1, API_TYPE_DIRMONITOR);
-  int length = 0;
   luaL_checktype(L, 2, LUA_TFUNCTION);
   if (!lua_isnoneornil(L, 3)) {
     luaL_checktype(L, 3, LUA_TFUNCTION);
@@ -125,7 +124,7 @@ static int f_dirmonitor_check(lua_State* L) {
   }
   lua_settop(L, 3);
 
-  length = SDL_GetAtomicInt(&monitor->length);
+  int length = SDL_GetAtomicInt(&monitor->length);
   if (length < 0) {
     // GC
     lua_pushnil(L);
