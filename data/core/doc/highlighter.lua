@@ -112,9 +112,10 @@ end
 
 function Highlighter:get_line(idx)
   local line = self.lines[idx]
-  if not line or line.text ~= self.doc.lines[idx] then
-    local prev = self.lines[idx - 1]
-    line = self:tokenize_line(idx, prev and prev.state)
+  local prev = self.lines[idx - 1]
+  local prev_state = prev and prev.state or nil
+  if not line or line.text ~= self.doc.lines[idx] or line.init_state ~= prev_state then
+    line = self:tokenize_line(idx, prev_state)
     self.lines[idx] = line
     self:update_notify(idx, 0)
   end
