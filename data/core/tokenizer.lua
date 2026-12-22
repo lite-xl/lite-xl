@@ -5,6 +5,11 @@ local config = require "core.config"
 local tokenizer = {}
 local bad_patterns = {}
 
+
+local function collect(s, ...)
+  if s ~= nil then return { s, ... } end
+end
+
 local function push_token(t, type, text)
   if not text or #text == 0 then return end
   type = type or "normal"
@@ -200,7 +205,7 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
   end
 
   local function find_text(text, p, offset, at_start, close)
-    local target, res = p.pattern or p.regex, { 1, offset - 1 }
+    local target = p.pattern or p.regex
     local p_idx = close and 2 or 1
     local code = type(target) == "table" and target[p_idx] or target
     if p.disabled then return end
@@ -227,15 +232,19 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
       code = p._regex
     end
 
+    local res
     repeat
-      local next = res[2] + 1
+      local next = (res and res[2] or offset - 1) + 1
       -- If the pattern contained '^', allow matching only the whole line
       if p.whole_line[p_idx] and next > 1 then
         return
       end
-      res = p.pattern and { text:ufind((at_start or p.whole_line[p_idx]) and "^" .. code or code, next) }
-        or { regex.find(code, text, text:ucharpos(next), (at_start or p.whole_line[p_idx]) and regex.ANCHORED or 0) }
-      if p.regex and #res > 0 then -- set correct utf8 len for regex result
+      if p.pattern then
+        res = collect(text:ufind((at_start or p.whole_line[p_idx]) and "^" .. code or code, next))
+      else
+        res = collect(regex.find(code, text, text:ucharpos(next), (at_start or p.whole_line[p_idx]) and regex.ANCHORED or 0))
+      end
+      if p.regex and res then -- set correct utf8 len for regex result
         local char_pos_1 = res[1] > next and string.ulen(text:sub(1, res[1])) or next
         local char_pos_2 = string.ulen(text:sub(1, res[2]))
         for i=3,#res do
@@ -244,7 +253,7 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
         res[1] = char_pos_1
         res[2] = char_pos_2
       end
-      if not res[1] then return end
+      if not res then return end
       if res[1] and target[3] then
         -- Check to see if the escaped character is there,
         -- and if it is not itself escaped.
@@ -262,7 +271,7 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
         end
       end
     until at_start or not close or not target[3]
-    return table.unpack(res)
+    return res
   end
 
   local text_len = text:ulen()
@@ -285,8 +294,11 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
     -- continue trying to match the end pattern of a pair if we have a state set
     if current_pattern_idx > 0 then
       local p = current_syntax.patterns[current_pattern_idx]
-      local find_results = { find_text(text, p, i, false, true) }
-      local s, e = find_results[1], find_results[2]
+      local pend_results = find_text(text, p, i, false, true)
+      local s, e
+      if pend_results then
+        s, e = pend_results[1], pend_results[2]
+      end
       -- Use the first token type specified in the type table for the "middle"
       -- part of the subsyntax.
       local token_type = type(p.type) == "table" and p.type[1] or p.type
@@ -296,14 +308,14 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
       -- first, before the found delimeter, as ending the subsyntax takes
       -- precedence over ending the delimiter in the subsyntax.
       if subsyntax_info then
-        local ss, se = find_text(text, subsyntax_info, i, false, true)
+        local subsyntax_end_results = find_text(text, subsyntax_info, i, false, true)
         -- If we find that we end the subsyntax before the
         -- delimiter, push the token, and signal we shouldn't
         -- treat the bit after as a token to be normally parsed
         -- (as it's the syntax delimiter).
-        if ss and (s == nil or ss < s) then
-          push_token(res, token_type, text:usub(i, ss - 1))
-          i = ss
+        if subsyntax_end_results and subsyntax_end_results[1] and (s == nil or subsyntax_end_results[1] < s) then
+          push_token(res, token_type, text:usub(i, subsyntax_end_results[1] - 1))
+          i = subsyntax_end_results[1]
           cont = false
         end
       end
@@ -316,7 +328,7 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
             push_token(res, token_type, text:usub(i, s - 1))
           end
           -- Push the end delimiter
-          push_tokens(res, current_syntax, p, text, find_results)
+          push_tokens(res, current_syntax, p, text, pend_results)
           set_subsyntax_pattern_idx(0)
           i = e + 1
         else
@@ -329,10 +341,10 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
     -- we're ending early in the middle of a delimiter, or
     -- just normally, upon finding a token.
     while subsyntax_info do
-      local find_results = { find_text(text, subsyntax_info, i, true, true) }
-      local s, e = find_results[1], find_results[2]
-      if s then
-        push_tokens(res, current_syntax, subsyntax_info, text, find_results)
+      local subsyntax_results = find_text(text, subsyntax_info, i, true, true)
+      if subsyntax_results and subsyntax_results[1] then
+        local s, e = subsyntax_results[1], subsyntax_results[2]
+        push_tokens(res, current_syntax, subsyntax_info, text, subsyntax_results)
         -- On finding unescaped delimiter, pop it.
         pop_subsyntax()
         i = e + 1
@@ -344,8 +356,8 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
     -- find matching pattern
     local matched = false
     for n, p in ipairs(current_syntax.patterns) do
-      local find_results = { find_text(text, p, i, true, false) }
-      if find_results[1] then
+      local find_results = find_text(text, p, i, true, false)
+      if find_results and find_results[1] then
         -- Check for patterns successfully matching nothing
         if find_results[1] > find_results[2] then
           report_bad_pattern(core.warn, current_syntax, n,
