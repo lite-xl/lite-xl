@@ -50,20 +50,28 @@ local default_state = {
 }
 
 
+---Resets the CommandView for next use.
+---@param view core.commandview
+local function reset_view(view)
+  view.state = default_state
+  view.suggestion_idx = 1
+  view.suggestions_offset = 1
+  view.suggestions = {}
+  view.last_change = "text"
+  view.last_change_id = view.doc:get_change_id() -- the doc needs to be reset first
+  view.last_text = ""
+  view.user_supplied_text = ""
+  view.save_suggestion = nil
+end
+
+
 function CommandView:new()
   CommandView.super.new(self, SingleLineDoc())
-  self.suggestion_idx = 1
-  self.suggestions_offset = 1
-  self.suggestions = {}
+  reset_view(self)
   self.suggestions_height = 0
-  self.last_change_id = 0
-  self.last_text = ""
-  self.user_supplied_text = ""
-  self.last_change = "text"
   self.gutter_width = 0
   self.gutter_text_brightness = 0
   self.selection_offset = 0
-  self.state = default_state
   self.font = "font"
   self.size.y = 0
   self.label = ""
@@ -253,12 +261,9 @@ function CommandView:exit(submitted, inexplicit)
     core.set_active_view(core.last_active_view)
   end
   local cancel = self.state.cancel
-  self.state = default_state
   self.doc:reset()
-  self.suggestions = {}
+  reset_view(self)
   if not submitted then cancel(not inexplicit) end
-  self.save_suggestion = nil
-  self.last_text = ""
 end
 
 
