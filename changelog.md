@@ -7,7 +7,10 @@ and improves Python and JavaScript syntax highlighting.
 
 It fixes text rendering corruption with newer FreeType versions,
 improves text and caret rendering performance,
+reduces memory allocations in the tokenizer,
 and fixes bugs in EmptyView, TreeView, command palette, directory monitoring, and core editor code.
+It also fixes a rare drag and drop failure on GNOME.
+Recursive deletion no longer follows symlinks.
 
 SDL3 is bumped to 3.4.20 and FreeType is bumped to 2.15.0.
 
@@ -18,7 +21,8 @@ You may need to update your key bindings to reflect this change.
 ### Features
 
 * Add selection length on statusbar
-  ([#2129](https://github.com/lite-xl/lite-xl/pull/2129))
+  ([#2129](https://github.com/lite-xl/lite-xl/pull/2129),
+  [#2289](https://github.com/lite-xl/lite-xl/pull/2289))
 
 * Update Python Syntax
   ([#2108](https://github.com/lite-xl/lite-xl/pull/2108))
@@ -40,6 +44,12 @@ You may need to update your key bindings to reflect this change.
 
 ### Fixes
 
+* Avoid following symlinks in `common.rm`
+  ([#1979](https://github.com/lite-xl/lite-xl/pull/1979))
+
+* Fix a rare drag and drop failure on GNOME by patching SDL3
+  ([#2291](https://github.com/lite-xl/lite-xl/pull/2291))
+
 * Clear `suggestion_idx` and `last_change` in CommandView
   ([#2283](https://github.com/lite-xl/lite-xl/pull/2283))
 
@@ -60,6 +70,9 @@ You may need to update your key bindings to reflect this change.
 
 * Fix text drawing performance regression due to SDL3
   ([#2278](https://github.com/lite-xl/lite-xl/pull/2278))
+
+* Reduce intermediate table allocation in the tokenizer
+  ([#2290](https://github.com/lite-xl/lite-xl/pull/2290))
 
 * Consistently enforce stringification of text in fuzzy matching
   ([#2097](https://github.com/lite-xl/lite-xl/pull/2097))
