@@ -24,7 +24,7 @@ function Highlighter:start()
       local max = math.min(self.first_invalid_line + 40, self.max_wanted_line)
       local retokenized_from
       for i = self.first_invalid_line, max do
-        local state = (i > 1) and self.lines[i - 1].state
+        local state = (i > 1) and self.lines[i - 1].state or nil
         local line = self.lines[i]
         if line and line.resume and (line.init_state ~= state or line.text ~= self.doc.lines[i]) then
           -- Reset the progress if no longer valid
