@@ -1,6 +1,6 @@
 # Changes Log
 
-## [2.1.9] - 2026-12-25
+## [2.1.9] - 2026-12-31
 
 This release adds selection length to the statusbar,
 and improves Python and JavaScript syntax highlighting.
@@ -760,7 +760,7 @@ and improves the performance and stability of Lite XL.
 
 * Fix language_js regex constant detection
   ([#1581](https://github.com/lite-xl/lite-xl/pull/1581))
-  
+
 * Fix patterns starting with `^` in tokenizer
   ([#1645](https://github.com/lite-xl/lite-xl/pull/1645))
 
@@ -771,7 +771,7 @@ and improves the performance and stability of Lite XL.
   ([#1614](https://github.com/lite-xl/lite-xl/pull/1614))
 
 * Allow long commands and envs on process_start
-  ([#1477](https://github.com/lite-xl/lite-xl/pull/1477)) 
+  ([#1477](https://github.com/lite-xl/lite-xl/pull/1477))
 
 * Fix typo in `drawwhitespace.lua`
 
