@@ -2,6 +2,12 @@ local core = require "core"
 local syntax = require "core.syntax"
 local config = require "core.config"
 
+-- Congratulations, you found the secret sauce!
+-- This is here only because it is too good to be left out in v2.1.x
+-- This function will be removed WITHOUT WARNING anytime we found a way to replace it.
+-- You have been warned.
+local ubfind = require("utf8extra")._bfind
+
 local tokenizer = {}
 local bad_patterns = {}
 
@@ -45,13 +51,13 @@ local function push_tokens(t, syn, pattern, full_text, find_results)
       local type = pattern.type[i - 2]
         -- ↑ (i - 2) to convert from [3; n] to [1; n]
       if fin >= start then
-        local text = full_text:usub(start, fin)
+        local text = full_text:sub(start, fin)
         push_token(t, syn.symbols[text] or type, text)
       end
     end
   else
     local start, fin = find_results[1], find_results[2]
-    local text = full_text:usub(start, fin)
+    local text = full_text:sub(start, fin)
     push_token(t, syn.symbols[text] or pattern.type, text)
   end
 end
@@ -240,27 +246,20 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
         return
       end
       if p.pattern then
-        res = collect(text:ufind((at_start or p.whole_line[p_idx]) and "^" .. code or code, next))
+        res = collect(ubfind(text, (at_start or p.whole_line[p_idx]) and "^" .. code or code, next))
       else
-        res = collect(regex.find(code, text, text:ucharpos(next), (at_start or p.whole_line[p_idx]) and regex.ANCHORED or 0))
-      end
-      if p.regex and res then -- set correct utf8 len for regex result
-        local char_pos_1 = res[1] > next and string.ulen(text:sub(1, res[1])) or next
-        local char_pos_2 = string.ulen(text:sub(1, res[2]))
-        for i=3,#res do
-          res[i] = string.ulen(text:sub(1, res[i] - 1)) + 1
-        end
-        res[1] = char_pos_1
-        res[2] = char_pos_2
+        res = collect(regex.find(code, text, next, (at_start or p.whole_line[p_idx]) and regex.ANCHORED or 0))
       end
       if not res then return end
       if res[1] and target[3] then
         -- Check to see if the escaped character is there,
         -- and if it is not itself escaped.
-        local count = 0
-        for i = res[1] - 1, 1, -1 do
-          if text:ubyte(i) ~= target[3]:ubyte() then break end
+        local count, elen = 0, #target[3]
+        local i = res[1] - elen
+        while i >= 1 do
+          if text:sub(i, i + elen - 1) ~= target[3] then break end
           count = count + 1
+          i = i - elen
         end
         if count % 2 == 0 then
           -- The match is not escaped, so confirm it
@@ -274,7 +273,7 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
     return res
   end
 
-  local text_len = text:ulen()
+  local text_len = #text
   local start_time = system.get_time()
   local starting_i = i
   while i <= text_len do
@@ -283,7 +282,7 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
       starting_i = i
       if system.get_time() - start_time > 0.5 / config.fps then
         -- We're out of time
-        push_token(res, "incomplete", string.usub(text, i))
+        push_token(res, "incomplete", string.sub(text, i))
         return res, string.char(0), {
           res = res,
           i = i,
@@ -314,7 +313,7 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
         -- treat the bit after as a token to be normally parsed
         -- (as it's the syntax delimiter).
         if subsyntax_end_results and subsyntax_end_results[1] and (s == nil or subsyntax_end_results[1] < s) then
-          push_token(res, token_type, text:usub(i, subsyntax_end_results[1] - 1))
+          push_token(res, token_type, text:sub(i, subsyntax_end_results[1] - 1))
           i = subsyntax_end_results[1]
           cont = false
         end
@@ -325,14 +324,14 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
         if s then
           -- Push remaining token before the end delimiter
           if s > i then
-            push_token(res, token_type, text:usub(i, s - 1))
+            push_token(res, token_type, text:sub(i, s - 1))
           end
           -- Push the end delimiter
           push_tokens(res, current_syntax, p, text, pend_results)
           set_subsyntax_pattern_idx(0)
           i = e + 1
         else
-          push_token(res, token_type, text:usub(i))
+          push_token(res, token_type, text:sub(i))
           break
         end
       end
@@ -401,8 +400,10 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
 
     -- consume character if we didn't match
     if not matched then
-      push_token(res, "normal", text:usub(i, i))
-      i = i + 1
+      -- get next character
+      local nc, nce = ubfind(text, "^.", i)
+      push_token(res, "normal", text:sub(nc, nce))
+      i = nce + 1
     end
   end
 
