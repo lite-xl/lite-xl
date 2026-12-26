@@ -16,6 +16,7 @@ else
   DATADIR = prefix and (prefix .. PATHSEP .. 'share' .. PATHSEP .. 'lite-xl') or (EXEDIR .. PATHSEP .. 'data')
 end
 USERDIR = (system.get_file_info(EXEDIR .. PATHSEP .. 'user') and (EXEDIR .. PATHSEP .. 'user'))
+       or (PLATFORM == "macOS" and EXEDIR:match("^(.*)/[^/]+%.app") and system.get_file_info(EXEDIR:match("^(.*)/[^/]+%.app") .. PATHSEP .. 'litexl-user') and (EXEDIR:match("^(.*)/[^/]+%.app") .. PATHSEP .. 'litexl-user'))
        or os.getenv("LITE_USERDIR")
        or ((os.getenv("XDG_CONFIG_HOME") and os.getenv("XDG_CONFIG_HOME") .. PATHSEP .. "lite-xl"))
        or (HOME and (HOME .. PATHSEP .. '.config' .. PATHSEP .. 'lite-xl'))
