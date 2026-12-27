@@ -45,7 +45,8 @@ You may need to update your key bindings to reflect this change.
 ### Fixes
 
 * Avoid following symlinks in `common.rm`
-  ([#1979](https://github.com/lite-xl/lite-xl/pull/1979))
+  ([#1979](https://github.com/lite-xl/lite-xl/pull/1979)),
+  ([#2298](https://github.com/lite-xl/lite-xl/pull/2298))
 
 * Fix a rare drag and drop failure on GNOME by patching SDL3
   ([#2291](https://github.com/lite-xl/lite-xl/pull/2291))
@@ -210,6 +211,9 @@ This release also uses LTO to achieve some performance gain.
 
 * Add manifest file to allow installing Lite XL with lpm
   ([#2043](https://github.com/lite-xl/lite-xl/pull/2043))
+  
+* Allow OpenBSD packaging
+  ([#2288](https://github.com/lite-xl/lite-xl/pull/2288))
 
 ## [2.1.7] - 2024-12-05
 
