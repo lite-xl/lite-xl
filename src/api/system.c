@@ -688,7 +688,9 @@ static int f_get_file_info(lua_State *L) {
       return 2;
     }
 
-    if ((tag_info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && tag_info.ReparseTag == IO_REPARSE_TAG_SYMLINK) {
+    // https://learn.microsoft.com/en-us/windows/win32/api/winnt/nf-winnt-isreparsetagnamesurrogate
+    if ((tag_info.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+        && IsReparseTagNameSurrogate(tag_info.ReparseTag)) {
       // read the linked target without FILE_FLAG_OPEN_REPARSE_POINT
       is_symlink = true;
       continue;
