@@ -23,11 +23,11 @@ elseif macos_app_bundle_dir and system.get_file_info(macos_app_bundle_dir .. PAT
   --Prefix of lite-xl to user as app bundles can placed with other applications
   USERDIR = macos_app_bundle_dir .. PATHSEP .. 'lite-xl-user'
 elseif os.getenv("LITE_USERDIR") then
-    USERDIR = os.getenv("LITE_USERDIR")
+  USERDIR = os.getenv("LITE_USERDIR")
 elseif os.getenv("XDG_CONFIG_HOME") then
-    USERDIR = os.getenv("XDG_CONFIG_HOME") .. PATHSEP .. "lite-xl"
+  USERDIR = os.getenv("XDG_CONFIG_HOME") .. PATHSEP .. "lite-xl"
 elseif HOME then
-    USERDIR = HOME .. PATHSEP .. '.config' .. PATHSEP .. 'lite-xl'
+  USERDIR = HOME .. PATHSEP .. '.config' .. PATHSEP .. 'lite-xl'
 end
 
 package.path = DATADIR .. '/?.lua;'
