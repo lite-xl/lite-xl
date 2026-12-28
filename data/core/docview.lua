@@ -587,9 +587,9 @@ function DocView:draw_overlay()
 end
 
 function DocView:draw()
-    -- tokenizing a line should not exceed 30% of a frame
+  -- tokenizing a line should not exceed 30% of a frame
   self.tokenizer_options.max_time = 0.3 / config.fps
-    -- only tokenize as many characters as we can display (with some extra)
+  -- only tokenize as many characters as we can display (with some extra)
   self.tokenizer_options.max_chars = (self.size.x / self:get_font():get_width("n")) * 1.2
 
   self:draw_background(style.background)
@@ -612,7 +612,13 @@ function DocView:draw()
 
   if system.get_time() - self.last_minline_time > 0.1 then
     -- pre-tokenize lines before minline
-    for i = math.max(1, minline - 50), math.min(minline - 1, #self.doc.lines), 1 do
+    local pre_start, pre_time = math.max(1, minline - 50), system.get_time()
+    for i = pre_start, math.min(minline - 1, #self.doc.lines), 1 do
+      if system.get_time() - pre_time > (0.3 / config.fps) then
+        -- do not pre-tokenize over 30% of the frame
+        core.redraw = true
+        break
+      end
       self.doc.highlighter:get_line(i, self.tokenizer_options)
     end
   end
