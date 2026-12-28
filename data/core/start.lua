@@ -20,7 +20,7 @@ local macos_app_bundle_dir = PLATFORM == "macOS" and EXEDIR:match("^(.*)/[^/]+%.
 if system.get_file_info(EXEDIR .. PATHSEP .. 'user') then
   USERDIR = EXEDIR .. PATHSEP .. 'user'
 elseif macos_app_bundle_dir and system.get_file_info(macos_app_bundle_dir .. PATHSEP .. 'lite-xl-user') then
-  --Prefix of lite-xl to user as app bundles can placed with other applications
+  --Using `lite-xl-user` instead of just `user` as app bundles can be placed near other applications
   USERDIR = macos_app_bundle_dir .. PATHSEP .. 'lite-xl-user'
 elseif os.getenv("LITE_USERDIR") then
   USERDIR = os.getenv("LITE_USERDIR")
