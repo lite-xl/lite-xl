@@ -15,11 +15,19 @@ else
   local prefix = os.getenv('LITE_PREFIX') or EXEDIR:match("^(.+)[/\\]bin$")
   DATADIR = prefix and (prefix .. PATHSEP .. 'share' .. PATHSEP .. 'lite-xl') or (EXEDIR .. PATHSEP .. 'data')
 end
-USERDIR = (system.get_file_info(EXEDIR .. PATHSEP .. 'user') and (EXEDIR .. PATHSEP .. 'user'))
-       or (PLATFORM == "macOS" and EXEDIR:match("^(.*)/[^/]+%.app") and system.get_file_info(EXEDIR:match("^(.*)/[^/]+%.app") .. PATHSEP .. 'lite-xl-user') and (EXEDIR:match("^(.*)/[^/]+%.app") .. PATHSEP .. 'lite-xl-user'))
-       or os.getenv("LITE_USERDIR")
-       or ((os.getenv("XDG_CONFIG_HOME") and os.getenv("XDG_CONFIG_HOME") .. PATHSEP .. "lite-xl"))
-       or (HOME and (HOME .. PATHSEP .. '.config' .. PATHSEP .. 'lite-xl'))
+
+local macos_app_bundle_dir = PLATFORM == "macOS" and EXEDIR:match("^(.*)/[^/]+%.app")
+if system.get_file_info(EXEDIR .. PATHSEP .. 'user') then
+  USERDIR = EXEDIR .. PATHSEP .. 'user'
+elseif macos_app_bundle_dir and system.get_file_info(macos_app_bundle_dir .. PATHSEP .. 'lite-xl-user') then
+  USERDIR = macos_app_bundle_dir .. PATHSEP .. 'lite-xl-user'
+elseif os.getenv("LITE_USERDIR") then
+    USERDIR = os.getenv("LITE_USERDIR")
+elseif os.getenv("XDG_CONFIG_HOME") then
+    USERDIR = os.getenv("XDG_CONFIG_HOME") .. PATHSEP .. "lite-xl"
+elseif HOME then
+    USERDIR = HOME .. PATHSEP .. '.config' .. PATHSEP .. 'lite-xl'
+end
 
 package.path = DATADIR .. '/?.lua;'
 package.path = DATADIR .. '/?/init.lua;' .. package.path
