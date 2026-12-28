@@ -101,21 +101,21 @@ function Highlighter:update_notify(line, n)
 end
 
 
-function Highlighter:tokenize_line(idx, state, resume)
+function Highlighter:tokenize_line(idx, state, resume, options)
   local res = {}
   res.init_state = state
   res.text = self.doc.lines[idx]
-  res.tokens, res.state, res.resume = tokenizer.tokenize(self.doc.syntax, res.text, state, resume)
+  res.tokens, res.state, res.resume = tokenizer.tokenize(self.doc.syntax, res.text, state, resume, options)
   return res
 end
 
 
-function Highlighter:get_line(idx)
+function Highlighter:get_line(idx, options)
   local line = self.lines[idx]
   local prev = self.lines[idx - 1]
   local prev_state = prev and prev.state or nil
-  if not line or line.text ~= self.doc.lines[idx] or line.init_state ~= prev_state or line.resume then
-    line = self:tokenize_line(idx, prev_state, line and line.resume)
+  if not line or line.text ~= self.doc.lines[idx] or line.init_state ~= prev_state then
+    line = self:tokenize_line(idx, prev_state, nil, options)
     self.lines[idx] = line
     self:update_notify(idx, 0)
   end
@@ -124,8 +124,8 @@ function Highlighter:get_line(idx)
 end
 
 
-function Highlighter:each_token(idx)
-  return tokenizer.each_token(self:get_line(idx).tokens)
+function Highlighter:each_token(idx, options)
+  return tokenizer.each_token(self:get_line(idx, options).tokens)
 end
 
 return Highlighter
