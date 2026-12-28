@@ -70,6 +70,8 @@ function DocView:new(doc)
   self.v_scrollbar:set_forced_status(config.force_scrollbar_status)
   self.h_scrollbar:set_forced_status(config.force_scrollbar_status)
   self.tokenizer_options = {}
+  self.last_minline = 0
+  self.last_minline_time = 0
 end
 
 
@@ -601,6 +603,18 @@ function DocView:draw()
   local gw, gpad = self:get_gutter_width()
   for i = minline, maxline do
     y = y + (self:draw_line_gutter(i, self.position.x, y, gpad and gw - gpad or gw) or lh)
+  end
+
+  if minline ~= self.last_minline then
+    self.last_minline = minline
+    self.last_minline_time = system.get_time()
+  end
+
+  if system.get_time() - self.last_minline_time > 0.1 then
+    -- pre-tokenize lines before minline
+    for i = math.max(1, minline - 50), math.min(minline - 1, #self.doc.lines), 1 do
+      self.doc.highlighter:get_line(i, self.tokenizer_options)
+    end
   end
 
   local pos = self.position
