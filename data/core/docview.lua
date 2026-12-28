@@ -69,6 +69,7 @@ function DocView:new(doc)
   self.hovering_gutter = false
   self.v_scrollbar:set_forced_status(config.force_scrollbar_status)
   self.h_scrollbar:set_forced_status(config.force_scrollbar_status)
+  self.tokenizer_options = {}
 end
 
 
@@ -447,13 +448,13 @@ function DocView:draw_line_text(line, x, y)
   local default_font = self:get_font()
   local tx, ty = x, y + self:get_line_text_y_offset()
   local last_token = nil
-  local tokens = self.doc.highlighter:get_line(line).tokens
+  local tokens = self.doc.highlighter:get_line(line, self.tokenizer_options).tokens
   local tokens_count = #tokens
   if tokens_count > 0 and string.sub(tokens[tokens_count], -1) == "\n" then
     last_token = tokens_count - 1
   end
   local start_tx = tx
-  for tidx, type, text in self.doc.highlighter:each_token(line) do
+  for tidx, type, text in self.doc.highlighter:each_token(line, self.tokenizer_options) do
     local color = style.syntax[type]
     local font = style.syntax_fonts[type] or default_font
     -- do not render newline, fixes issue #1164
@@ -584,6 +585,11 @@ function DocView:draw_overlay()
 end
 
 function DocView:draw()
+    -- tokenizing a line should not exceed 30% of a frame
+  self.tokenizer_options.max_time = 0.3 / config.fps
+    -- only tokenize as many characters as we can display (with some extra)
+  self.tokenizer_options.max_chars = (self.size.x / self:get_font():get_width("n")) * 1.2
+
   self:draw_background(style.background)
   local _, indent_size = self.doc:get_indent_info()
   self:get_font():set_tab_size(indent_size)
