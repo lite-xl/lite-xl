@@ -128,6 +128,90 @@ local function report_bad_pattern(log_fn, syntax, pattern_idx, msg, ...)
             syntax.name or "unnamed", ...)
 end
 
+local ascii_matches_cache = {}
+local function all_ascii_matches(pattern)
+  if ascii_matches_cache[pattern] then return ascii_matches_cache[pattern] end
+  local result = {}
+  for i = 0, 127, 1 do
+    local c = string.char(i)
+    if string.find(c, pattern) then result[c] = true end
+  end
+  ascii_matches_cache[pattern] = result
+  return result
+end
+
+---Returns a set of first characters that a pattern could match.
+---@param pattern string
+local function pattern_first_char(pattern)
+  -- skip patterns with UTF-8
+  if pattern:find("[\128-\191]") ~= nil then return end
+
+  local magic = "^$()%.[]*+?" -- exclude - because - can be a literal item
+  local offset, result = pattern:sub(1, 1) == "^" and 2 or 1, {}
+  while offset <= #pattern do
+    local cclass, cclass_offset = pattern:match("^(%%[acdglpsuwx])()", offset)
+    local escape, esc_offset = pattern:match("^%%([^A-Za-z0-9])()", offset)
+
+    if cclass then
+      -- character class
+      for k, _ in next, all_ascii_matches(cclass) do result[k] = true end
+      offset = cclass_offset
+    elseif escape then
+      -- escaped literal
+      result[escape] = true
+      offset = esc_offset
+    elseif pattern:find("^%%f%[", offset) or pattern:sub(offset, offset) == "[" then -- frontier or set
+      local frontier = pattern:sub(offset, offset + 1) == "%f"
+      if frontier then offset = offset + 2 end
+      -- find the last matching ]
+      local j, set_end = offset + (pattern:sub(offset + 1, offset + 1) == "^" and 2 or 1), nil
+      local start_j = j
+      while j <= #pattern do
+        local c = pattern:sub(j, j)
+        if c == "%" then
+          j = j + 2 -- escape
+        elseif c == "]" and j == start_j then
+          j = j + 1 -- []] == [%]]
+        elseif c == "]" then
+          set_end = j -- end of set
+          break
+        else
+          j = j + 1 -- any other characters
+        end
+      end
+      if not set_end then return nil end -- invalid pattern
+
+      if frontier then
+        offset = set_end + 1
+        goto continue
+      else
+        for k, _ in next, all_ascii_matches(pattern:sub(offset, set_end)) do result[k] = true end
+        offset = set_end + 1
+      end
+    elseif pattern:sub(offset, offset) == "(" or pattern:sub(offset, offset) == ")" then
+      -- go inside captures
+      offset = offset + 1
+      goto continue
+    elseif not string.find(magic, pattern:sub(offset, offset), 1, true) then
+      -- just a literal
+      result[pattern:sub(offset, offset)] = true
+      offset = offset + 1
+    else
+      return nil -- this pattern is not supported
+    end
+
+    local quan = pattern:match("[-?*+]?", offset)
+    -- skip quantifier
+    if quan and quan ~= "" then offset = offset + 1 end
+
+    if quan == "+" or quan == "" then
+      -- this character is mandatory, stop here
+      if next(result) then return result end
+    end
+    ::continue::
+  end
+end
+
 ---@param incoming_syntax table
 ---@param text string
 ---@param state string
@@ -199,6 +283,7 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
       retrieve_syntax_state(incoming_syntax, state)
   end
 
+  local is_multibyte = text:find("[\128-\191]") ~= nil
   local function find_text(text, p, offset, at_start, close)
     local target, res = p.pattern or p.regex, { 1, offset - 1 }
     local p_idx = close and 2 or 1
@@ -226,6 +311,15 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
       p._regex = p._regex or regex.compile(p.regex)
       code = p._regex
     end
+
+    if p.pattern and (not p._first_char or p._first_char[p_idx] == nil) then
+      if not p._first_char then p._first_char = {} end
+      local first_char = pattern_first_char(code --[[@as string]])
+      p._first_char[p_idx] = first_char or false -- false == already cached but cannot be optimised
+    end
+
+    if at_start and not is_multibyte and p._first_char and p._first_char[p_idx]
+      and not p._first_char[p_idx][text:sub(offset, offset)] then return end
 
     repeat
       local next = res[2] + 1
@@ -343,7 +437,9 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
 
     -- find matching pattern
     local matched = false
+    local first_char = text:sub(i, i)
     for n, p in ipairs(current_syntax.patterns) do
+      if not is_multibyte and p._first_char and p._first_char[1] and not p._first_char[1][first_char] then goto continue end
       local find_results = { find_text(text, p, i, true, false) }
       if find_results[1] then
         -- Check for patterns successfully matching nothing
@@ -383,8 +479,8 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
         i = find_results[2] + 1
         matched = true
         break
-        ::continue::
       end
+      ::continue::
     end
 
     -- consume character if we didn't match
