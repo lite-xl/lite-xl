@@ -307,9 +307,11 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
       end
     end
 
-    if p.regex and type(p.regex) ~= "table" then
-      p._regex = p._regex or regex.compile(p.regex)
-      code = p._regex
+
+    if p.regex then
+      if not p._regex then p._regex = {} end
+      if not p._regex[p_idx] then p._regex[p_idx] = regex.compile(code) end
+      code = p._regex[p_idx]
     end
 
     if p.pattern and (not p._first_char or p._first_char[p_idx] == nil) then
