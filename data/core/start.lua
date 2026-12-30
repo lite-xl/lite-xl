@@ -73,3 +73,16 @@ local appimage_owd = os.getenv("OWD")
 if os.getenv("APPIMAGE") and appimage_owd then
   system.chdir(appimage_owd)
 end
+
+-- warn users to not use system.exec
+local system_exec = system.exec
+local system_exec_warned = false
+function system.exec(...)
+  if not system_exec_warned then
+    local info = debug.getinfo(2, "Sl")
+    local core = require "core"
+    core.warn("%s:%d: system.exec is deprecated, please use process.start instead", info.short_src, info.currentline)
+  end
+  system_exec_warned = true
+  return system_exec(...)
+end
