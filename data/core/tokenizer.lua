@@ -200,7 +200,7 @@ local function pattern_first_char(pattern)
       return nil -- this pattern is not supported
     end
 
-    local quan = pattern:match("[-?*+]?", offset)
+    local quan = pattern:match("^[-?*+]?", offset)
     -- skip quantifier
     if quan and quan ~= "" then offset = offset + 1 end
 
