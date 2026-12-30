@@ -2,6 +2,14 @@
 
 ## [2.1.9] - 2026-12-31
 
+This release fixes a security issue ([CVE-2025-12121](https://bugzilla.redhat.com/show_bug.cgi?id=2416151)),
+where a crafted filename can lead to command execution.
+This issue is caused by `system.exec()`, which is deprecated in favor of `process.start()`.
+To maintain backwards compatibility with plugins, it will only be removed in the next major release (v3.0.0),
+and calling it will display a warning in the editor log.
+
+We urge all plugin authors to migrate to `process.start()` and all users to update to this version.
+
 This release adds selection length to the statusbar,
 and improves Python and JavaScript syntax highlighting.
 
@@ -17,6 +25,12 @@ SDL3 is bumped to 3.4.20 and FreeType is bumped to 2.15.0.
 **Note for macOS users**:
 `ctrl` is no longer automatically translated to `cmd`.
 You may need to update your key bindings to reflect this change.
+
+### Security
+
+* Replaces usage of `system.exec` with `process.start`, with warning messages for using `system.exec`
+  ([#2188](https://github.com/lite-xl/lite-xl/issues/2188)),
+  ([#2163](https://github.com/lite-xl/lite-xl/pull/2163))
 
 ### Features
 
@@ -211,7 +225,7 @@ This release also uses LTO to achieve some performance gain.
 
 * Add manifest file to allow installing Lite XL with lpm
   ([#2043](https://github.com/lite-xl/lite-xl/pull/2043))
-  
+
 * Allow OpenBSD packaging
   ([#2288](https://github.com/lite-xl/lite-xl/pull/2288))
 
