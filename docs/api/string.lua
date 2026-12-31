@@ -25,6 +25,21 @@ function string.uchar(byte, ...) end
 ---@return ... captured
 function string.ufind(s, pattern, init, plain) end
 
+---string.ufind but the input and output are in byte offsets instead of characters.
+---
+---For multibyte character matches, the starting byte of the first character matched
+---as well as the last byte of the last character matched are returned.
+---
+---For example, string.ubfind("aé", "é") will return 2, 3 as "é" is two bytes long.
+---@param s       string
+---@param pattern string
+---@param init?   integer
+---@param plain?  boolean
+---@return integer start
+---@return integer end
+---@return ... captured
+function string.ubfind(s, pattern, init, plain) end
+
 ---UTF-8 equivalent of string.gmatch
 ---@param s       string
 ---@param pattern string

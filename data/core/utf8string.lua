@@ -6,6 +6,7 @@ local utf8 = require "utf8extra"
 
 string.ubyte = utf8.byte
 string.uchar = utf8.char
+string.ubfind = utf8.bfind
 string.ufind = utf8.find
 string.ugmatch = utf8.gmatch
 string.ugsub = utf8.gsub

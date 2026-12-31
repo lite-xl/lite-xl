@@ -705,6 +705,7 @@ typedef struct MatchState {
   const char *src_end;  /* end ('\0') of source string */
   const char *p_end;  /* end ('\0') of pattern */
   lua_State *L;
+  int byte_offset; /* if true, returns offsets in bytes */
   int level;  /* total number of captures (finished or unfinished) */
   struct {
     const char *init;
@@ -1043,7 +1044,7 @@ static void push_onecapture (MatchState *ms, int i, const char *s, const char *e
     ptrdiff_t l = ms->capture[i].len;
     if (l == CAP_UNFINISHED) luaL_error(ms->L, "unfinished capture");
     if (l == CAP_POSITION) {
-      int idx = get_index(ms->capture[i].init, ms->src_init, ms->src_end);
+      int idx = ms->byte_offset ? ms->capture[i].init - ms->src_init : get_index(ms->capture[i].init, ms->src_init, ms->src_end);
       lua_pushinteger(ms->L, idx+1);
     } else
       lua_pushlstring(ms->L, ms->capture[i].init, l);
@@ -1072,13 +1073,24 @@ static int nospecials (const char *p, const char * ep) {
 
 /* utf8 pattern matching interface */
 
-static int find_aux (lua_State *L, int find) {
+static int find_aux (lua_State *L, int find, int byte_offset) {
   const char *es, *s = check_utf8(L, 1, &es);
   const char *ep, *p = check_utf8(L, 2, &ep);
   lua_Integer idx = luaL_optinteger(L, 3, 1);
   const char *init;
+  lua_Integer length = es - s;
   if (!idx) idx = 1;
-  init = utf8_relat(s, es, CAST(int, idx));
+  if (byte_offset) {
+    if (idx < 0) idx += length + 1;
+    if (idx < 1) idx = 1;
+    if (idx > length + 1) {
+      lua_pushnil(L);
+      return 1;
+    }
+    init = s + idx - 1;
+  } else {
+    init = utf8_relat(s, es, CAST(int, idx));
+  }
   if (init == NULL) {
     if (idx > 0) {
       lua_pushnil(L);  /* cannot find anything */
@@ -1093,8 +1105,13 @@ static int find_aux (lua_State *L, int find) {
     if (s2) {
       const char *e2 = s2 + (ep - p);
       if (iscont(e2)) e2 = utf8_next(e2, es);
-      lua_pushinteger(L, idx = get_index(s2, s, es) + 1);
-      lua_pushinteger(L, idx + get_index(e2, s2, es) - 1);
+      if (byte_offset) {
+        lua_pushinteger(L, s2 - s + 1);
+        lua_pushinteger(L, e2 - s);
+      } else {
+        lua_pushinteger(L, idx = get_index(s2, s, es) + 1);
+        lua_pushinteger(L, idx + get_index(e2, s2, es) - 1);
+      }
       return 2;
     }
   } else {
@@ -1103,6 +1120,7 @@ static int find_aux (lua_State *L, int find) {
     if (anchor) p++;  /* skip anchor character */
     if (idx < 0) idx += utf8_length(s, es)+1; /* TODO not very good */
     ms.L = L;
+    ms.byte_offset = byte_offset;
     ms.matchdepth = MAXCCALLS;
     ms.src_init = s;
     ms.src_end = es;
@@ -1113,8 +1131,13 @@ static int find_aux (lua_State *L, int find) {
       assert(ms.matchdepth == MAXCCALLS);
       if ((res=match(&ms, init, p)) != NULL) {
         if (find) {
-          lua_pushinteger(L, idx);  /* start */
-          lua_pushinteger(L, idx + utf8_length(init, res) - 1);   /* end */
+          if (byte_offset) {
+            lua_pushinteger(L, init - s + 1);  /* start */
+            lua_pushinteger(L, res - s);   /* end */
+          } else {
+            lua_pushinteger(L, idx);  /* start */
+            lua_pushinteger(L, idx + utf8_length(init, res) - 1);   /* end */
+          }
           return push_captures(&ms, NULL, 0) + 2;
         } else
           return push_captures(&ms, init, res);
@@ -1128,8 +1151,9 @@ static int find_aux (lua_State *L, int find) {
   return 1;
 }
 
-static int Lutf8_find (lua_State *L) { return find_aux(L, 1); }
-static int Lutf8_match (lua_State *L) { return find_aux(L, 0); }
+static int Lutf8_bfind (lua_State *L) { return find_aux(L, 1, 1); }
+static int Lutf8_find (lua_State *L) { return find_aux(L, 1, 0); }
+static int Lutf8_match (lua_State *L) { return find_aux(L, 0, 0); }
 
 static int gmatch_aux (lua_State *L) {
   MatchState ms;
@@ -1137,6 +1161,7 @@ static int gmatch_aux (lua_State *L) {
   const char *ep, *p = check_utf8(L, lua_upvalueindex(2), &ep);
   const char *src;
   ms.L = L;
+  ms.byte_offset = 0;
   ms.matchdepth = MAXCCALLS;
   ms.src_init = s;
   ms.src_end = es;
@@ -1235,6 +1260,7 @@ static int Lutf8_gsub (lua_State *L) {
   luaL_buffinit(L, &b);
   if (anchor) p++;  /* skip anchor character */
   ms.L = L;
+  ms.byte_offset = 0;
   ms.matchdepth = MAXCCALLS;
   ms.src_init = s;
   ms.src_end = es;
@@ -1297,6 +1323,7 @@ int luaopen_utf8extra (lua_State *L) {
     ENTRY(widthindex),
     ENTRY(ncasecmp),
     ENTRY(find),
+    ENTRY(bfind),
     ENTRY(gmatch),
     ENTRY(gsub),
     ENTRY(match),
