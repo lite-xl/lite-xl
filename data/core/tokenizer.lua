@@ -131,7 +131,9 @@ end
 ---@param incoming_syntax table
 ---@param text string
 ---@param state string
-function tokenizer.tokenize(incoming_syntax, text, state, resume)
+---@param resume table
+---@param options table
+function tokenizer.tokenize(incoming_syntax, text, state, resume, options)
   local res
   local i = 1
 
@@ -265,14 +267,26 @@ function tokenizer.tokenize(incoming_syntax, text, state, resume)
     return table.unpack(res)
   end
 
+  local max_chars = options and options.max_chars or math.huge
+  local max_time = options and options.max_time or 0.5 / config.fps
   local text_len = text:ulen()
   local start_time = system.get_time()
-  local starting_i = i
+  local starting_i, first_i = i, i
   while i <= text_len do
+    -- Check if we are out of characters
+    if i - first_i > max_chars then
+      -- We're out of characters
+      push_token(res, "incomplete", string.usub(text, i))
+      return res, string.char(0), {
+        res = res,
+        i = i,
+        state = state
+      }
+    end
     -- Every 200 chars, check if we're out of time
     if i - starting_i > 200 then
       starting_i = i
-      if system.get_time() - start_time > 0.5 / config.fps then
+      if system.get_time() - start_time > max_time then
         -- We're out of time
         push_token(res, "incomplete", string.usub(text, i))
         return res, string.char(0), {

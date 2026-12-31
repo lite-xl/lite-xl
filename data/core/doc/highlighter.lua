@@ -24,7 +24,7 @@ function Highlighter:start()
       local max = math.min(self.first_invalid_line + 40, self.max_wanted_line)
       local retokenized_from
       for i = self.first_invalid_line, max do
-        local state = (i > 1) and self.lines[i - 1].state
+        local state = (i > 1) and self.lines[i - 1].state or nil
         local line = self.lines[i]
         if line and line.resume and (line.init_state ~= state or line.text ~= self.doc.lines[i]) then
           -- Reset the progress if no longer valid
@@ -101,20 +101,21 @@ function Highlighter:update_notify(line, n)
 end
 
 
-function Highlighter:tokenize_line(idx, state, resume)
+function Highlighter:tokenize_line(idx, state, resume, options)
   local res = {}
   res.init_state = state
   res.text = self.doc.lines[idx]
-  res.tokens, res.state, res.resume = tokenizer.tokenize(self.doc.syntax, res.text, state, resume)
+  res.tokens, res.state, res.resume = tokenizer.tokenize(self.doc.syntax, res.text, state, resume, options)
   return res
 end
 
 
-function Highlighter:get_line(idx)
+function Highlighter:get_line(idx, options)
   local line = self.lines[idx]
-  if not line or line.text ~= self.doc.lines[idx] then
-    local prev = self.lines[idx - 1]
-    line = self:tokenize_line(idx, prev and prev.state)
+  local prev = self.lines[idx - 1]
+  local prev_state = prev and prev.state or nil
+  if not line or line.text ~= self.doc.lines[idx] or line.init_state ~= prev_state then
+    line = self:tokenize_line(idx, prev_state, nil, options)
     self.lines[idx] = line
     self:update_notify(idx, 0)
   end
@@ -123,8 +124,8 @@ function Highlighter:get_line(idx)
 end
 
 
-function Highlighter:each_token(idx)
-  return tokenizer.each_token(self:get_line(idx).tokens)
+function Highlighter:each_token(idx, options)
+  return tokenizer.each_token(self:get_line(idx, options).tokens)
 end
 
 return Highlighter
