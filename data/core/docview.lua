@@ -113,6 +113,11 @@ function DocView:get_filename()
 end
 
 
+function DocView:get_represented_filename()
+  return self.doc.abs_filename
+end
+
+
 function DocView:get_scrollable_size()
   if not config.scroll_past_end then
     local _, _, _, h_scroll = self.h_scrollbar:get_track_rect()
