@@ -28,6 +28,7 @@ if get_option('bundle_plugins').length() > 0
             '--reinstall',
             '--assume-yes',
             '--mod-version=3',
+            '--mask=language_yuescript', # this plugin is hosted on codeberg and it ratelimits our CI
             'install',
             get_option('bundle_plugins'),
         ],
